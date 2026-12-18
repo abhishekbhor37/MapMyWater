@@ -410,7 +410,7 @@ window.addEventListener('mw-focus',event=>{
  showStation(s,group.length?group:[s])
  focusWell(s)
 })
-window.addEventListener('mw-india',()=>map?.fitBounds([[68,6],[98,37]],{padding:{top:Math.min(122,innerHeight*.24),bottom:Math.min(76,innerHeight*.14),left:28,right:28},duration:480}))
+window.addEventListener('mw-india',()=>map?.fitBounds([[68,6],[98,37]],{padding:{top:Math.min(122,innerHeight*.24),bottom:Math.min(76,innerHeight*.14),left:28,right:28},duration:document.documentElement.dataset.motion==='off'?0:480}))
 function showStation(s, nearby = [s]) {
   if(s) window.dispatchEvent(new CustomEvent('mw-station',{detail:s}));
 
@@ -505,7 +505,7 @@ function focusWell(s) {
   map.flyTo({
     center:[s.longitude,s.latitude],
     zoom:14,
-    duration:950,
+    duration:document.documentElement.dataset.motion==='off'?0:950,
     offset:innerWidth > 820 ? [-100,0] : innerWidth > innerHeight ? [-Math.round(innerWidth*.2),0] : [0,-Math.min(90,innerHeight*.1)]
   });
 }

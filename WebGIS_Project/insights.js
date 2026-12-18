@@ -342,7 +342,129 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if
 const count=by('mw-count')
 if(count){const read=()=>by('mw-total').textContent=count.textContent;new MutationObserver(read).observe(count,{childList:true,subtree:true});read()}
 }
-assessment();tab(0);mobile()
+function studio(){
+const doc=document,html=doc.documentElement,by=id=>doc.getElementById(id)
+const panel=by('sidebar'),opener=by('sidebarToggle'),close=by('sidebarClose')
+const system=matchMedia('(prefers-reduced-motion: reduce)'),compact=matchMedia('(max-width:820px)')
+const modes=['light','dark','glass'],names=['Light','Dark','Clear Glass']
+const read=(k,d)=>{try{return localStorage.getItem('mmw.'+k)||d}catch{return d}}
+function save(k,v){try{localStorage.setItem('mmw.'+k,v)}catch{}}
+const line=p=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`
+const logo=line('M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-13z M8 15q1 4 5 4')
+const menuIcon=line('M3 7h18M3 12h14M3 17h10')
+if(!panel||!opener||!close||!panel.querySelector('.brand'))return;const skin=doc.createElement('style')
+skin.textContent="html[data-theme]{--w-bg:#f2f7f8;--w-card:#fff;--w-in:#edf4f6;--w-fg:#123548;--w-dim:#506978;--w-line:#d7e5eb;--w-ac:#006f70;--w-picked:#d4f3ee;--w-blur:none;--w-shadow:0 8px 30px #09233919;--w-primary:#103e4e;--w-green:#048580;color-scheme:light}\nhtml[data-theme=dark]{--w-bg:#091522;--w-card:#112638;--w-in:#193447;--w-fg:#eff8ff;--w-dim:#aec8d6;--w-line:#324959;--w-ac:#65e2d5;--w-picked:#16484c;--w-shadow:0 8px 26px #0004;--w-primary:#145054;--w-green:#51c9bf;color-scheme:dark}\nhtml[data-theme=glass]{--w-bg:#d5ecee;--w-card:#f6fcffed;--w-in:#ffffffb0;--w-line:#ffffffc9;--w-dim:#365365;--w-shadow:inset 0 1px 1px #fff,0 9px 34px #08394e23;--w-picked:#c1eee7}\n@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html[data-theme=glass]{--w-card:rgba(245,253,255,.78);--w-blur:blur(25px) saturate(155%)}}\n@media(prefers-reduced-transparency:reduce){html[data-theme=glass]{--w-card:#f2fafe;--w-blur:none}}\nhtml[data-theme] body{color:var(--w-fg);background:var(--w-bg)}\nhtml[data-theme] :is(#atlas+div,#sidebarToggle,#mw-detail,#mw-summary,#mw-phone .finder,#mw-phone .chips button,#mw-phone .legend,#mw-phone .locate,#mw-phone .matches,.maplibregl-ctrl-group,.maplibregl-popup-content){\ncolor:var(--w-fg)!important;background:var(--w-card)!important;border:1px solid var(--w-line)!important;box-shadow:var(--w-shadow)!important;backdrop-filter:var(--w-blur);-webkit-backdrop-filter:var(--w-blur)}\nhtml[data-theme] :is(#mw-detail,#mw-summary,#atlas+div,#mw-phone) :is(button,input,select){color:var(--w-fg)!important;background:var(--w-in)!important;border-color:var(--w-line)!important}\nhtml[data-theme] #mw-phone .chips button:first-child{background:var(--w-primary)!important;color:white!important}\nhtml[data-theme] #mw-phone .finder input,html[data-theme] #mw-grip{background:transparent!important}\nhtml[data-theme] :is(#mw-phone small,#district-status,.mw-small,.mw-caption,.mw-row span){color:var(--w-dim)!important}\nhtml[data-theme] :is(.mw-row,#mw-results button){border-color:var(--w-line)}\nhtml[data-theme] .mw-measurement{background:var(--w-in)}\nhtml[data-theme] #mw-value,html[data-theme] #mw-actions button{color:var(--w-ac)!important}\nhtml[data-theme=dark] .maplibregl-ctrl-icon{filter:invert(1)}\nhtml[data-theme=dark] #atlas{background:#0c1e31!important}html[data-theme=dark] #district-map{filter:invert(.83) hue-rotate(165deg)}\nhtml[data-theme] #sidebarToggle{display:grid;place-items:center;width:44px;height:44px;top:16px;left:10px}\nhtml[data-theme] body.phone-map #sidebarToggle{display:none!important}\nhtml[data-theme] :is(button,input,select,a,[role=button]):focus-visible{outline:3px solid var(--w-ac);outline-offset:2px}\n#water-drawer{position:fixed;inset:12px auto 12px 12px;margin:0;padding:0;width:min(364px,94vw);height:calc(100% - 24px);max-height:none;max-width:none;border:1px solid var(--w-line);border-radius:25px;background:var(--w-card);color:var(--w-fg);box-shadow:var(--w-shadow);-webkit-backdrop-filter:var(--w-blur);backdrop-filter:var(--w-blur);overflow:hidden}\n#water-drawer::backdrop{background:#071b3061}\n#water-drawer #sidebar{position:static!important;visibility:visible;width:100%!important;max-width:none;height:100%;padding:0 18px 24px;background:transparent!important;color:var(--w-fg);border:none;box-shadow:none!important;box-sizing:border-box;overscroll-behavior:contain}\n#water-drawer .sidebar-header{position:sticky;top:0;background:var(--w-card);backdrop-filter:var(--w-blur);-webkit-backdrop-filter:var(--w-blur);padding:14px 0;z-index:3;margin-bottom:5px}\n#water-drawer .brand{gap:11px}#water-drawer strong{font-size:18px;letter-spacing:-.6px}#water-drawer small{display:block;font-size:11px;line-height:1.6;color:var(--w-dim)}\n.water-logo{display:grid;place-items:center;width:41px;height:41px;border-radius:14px;background:linear-gradient(140deg,#037980,#123a56);color:#fff}\n#water-drawer button{cursor:pointer;min-height:44px;color:var(--w-fg);font:700 12px Manrope,system-ui;border-radius:13px;border:1px solid var(--w-line);background:var(--w-in);padding:5px}\n#water-drawer #sidebarClose{width:44px;display:grid;place-items:center;border-radius:50%}\n.water-net{background:radial-gradient(ellipse at 100% 100%,#14877f,transparent 75%),linear-gradient(130deg,#0e2d47,#114b62);padding:18px;border-radius:19px;color:#fff}\n.water-net span,#water-drawer h3{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800}\n#water-drawer .water-net strong{display:block;font-size:27px;line-height:1.55}\n#water-drawer .water-net small{color:#e0f7f7}#water-drawer h3{margin:20px 0 9px;color:var(--w-dim)}\n.water-tabs,.water-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}\n#water-drawer button[aria-pressed=true]{color:var(--w-ac);background:var(--w-picked);border-color:var(--w-ac)}\n.water-modes i{display:block;height:38px;background:linear-gradient(120deg,#fff,#d7ebf3);margin-bottom:5px;border-radius:8px;border:1px solid #839aad55;position:relative;overflow:hidden}\n.water-modes i:after{content:'';position:absolute;inset:7px 10px 0;border-radius:6px 6px 0 0;background:#ffffffc2;border:1px solid #ffffffae;box-shadow:0 2px 6px #0c465933}\n.water-modes button:nth-child(2) i{background:#08182a}.water-modes button:nth-child(2) i:after{background:#224153;border-color:#386076}\n.water-modes button:last-child i{background:linear-gradient(130deg,#48bda9,#cceafa,#5393c6)}.water-modes button:last-child i:after{background:#fff4}\n.water-motion,#water-drawer footer a{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;min-height:44px}\n#water-drawer input{width:19px;height:19px;accent-color:var(--w-ac)}\n#water-drawer .accordion-item{background:var(--w-in);border:1px solid var(--w-line);border-radius:14px;box-shadow:none}\n#water-drawer .accordion-title{min-height:44px;padding:0 13px;font-size:14px;color:var(--w-fg)}#water-drawer .accordion-title:hover{background:var(--w-picked)}\n#water-drawer .control-row{min-height:40px;color:var(--w-fg);margin:0}#water-drawer .control-row label{cursor:pointer;flex:1;padding:7px 0}\n.water-colors>div{display:flex;align-items:center;gap:9px;height:32px}.water-colors i{width:10px;height:10px;border-radius:50%}\n#water-drawer footer a{color:var(--w-ac);text-decoration:none;border-bottom:1px solid var(--w-line)}#water-drawer footer p{font-size:13px;font-weight:700;margin-bottom:5px}\n@media(max-width:820px){#water-drawer{inset:auto 0 0;width:100%;height:90vh;height:90dvh;border-radius:25px 25px 0 0;box-sizing:border-box}#water-drawer #sidebar{padding:0 max(17px,env(safe-area-inset-right)) calc(25px + env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left))}}\nhtml[data-motion=on] :is(#water-drawer button,.mw-btn,#mw-phone button,.mw-measurement,#mw-detail,#mw-summary){transition:background-color .23s,color .23s,border-color .23s,box-shadow .23s,height .21s ease}\nhtml[data-motion=on] #water-drawer .accordion-item.active .accordion-content{animation:water-open .24s ease-out}\n@keyframes water-open{from{opacity:0;transform:translateY(-6px)}}\nhtml[data-motion=off] :is(#water-drawer,#mw-detail,#mw-summary,#mw-phone,.sidebar) * ,html[data-motion=off] #mw-detail{animation:none!important;transition:none!important}"
+doc.head.append(skin)
+const inside=doc.createElement('style');inside.textContent=":host{color:var(--w-fg);--a:var(--w-ac)}main{background:var(--w-bg);color:var(--w-fg)}\n:host([data-theme=glass]) main{background:radial-gradient(ellipse at 12% 0,#bae6dfbb,transparent 65%),linear-gradient(135deg,#dcecf5ef,#a6c7dced)}\nnav,section{color:var(--w-fg);border-color:var(--w-line);background:var(--w-card);backdrop-filter:var(--w-blur);-webkit-backdrop-filter:var(--w-blur);box-shadow:var(--w-shadow)}\nnav button,button,select,input,#rows td button{background:var(--w-in);border-color:var(--w-line);color:var(--w-fg)}\nnav button{background:transparent}nav button[aria-pressed=true],button[aria-pressed=true]{background:var(--w-picked);color:var(--w-ac)}\nbutton:hover{background:var(--w-picked)}a,summary,#rows td button{color:var(--w-ac)}\nsmall,p,label,#rows td{color:var(--w-dim)}#rows td:nth-child(4){color:var(--w-fg)}\ntd,th,#rows tr{border-color:var(--w-line)}\n.cards section:first-child{background:var(--w-primary);color:#fff}\n.bar i{background:var(--w-in)}.bar b{background:var(--w-green)}\n:host([data-theme=dark]) svg text{fill:var(--w-dim)}:host([data-theme=dark]) svg [stroke=\"#325a99\"]{stroke:#91b6ff}:host([data-theme=dark]) svg polyline,:host([data-theme=dark]) svg [stroke=\"#00826f\"]{stroke:var(--w-green)}\n#water-options{float:right;display:inline-flex;min-height:44px;align-items:center;gap:7px;font-size:12px}\n#water-options svg{height:18px;width:18px}\n:host([data-motion=on]) button{transition:color .2s,background .2s,border-color .2s}\n:host([data-motion=off]) *{animation:none!important;transition:none!important}\n@media(max-width:540px){article>h1{clear:both;padding-top:8px}article>.tag{max-width:60%}#water-options{padding:8px}}\n@media print{#water-options{display:none}main,section{background:white;color:#111;box-shadow:none}small,p,label{color:#222}}";root.append(inside)
+const dialog=doc.createElement('dialog')
+dialog.id='water-drawer';dialog.setAttribute('aria-label','MapMyWater settings')
+doc.body.append(dialog);dialog.append(panel)
+opener.innerHTML=menuIcon;opener.setAttribute('aria-label','Map and appearance settings');opener.setAttribute('aria-haspopup','dialog')
+const brand=panel.querySelector('.brand')
+brand.innerHTML=`<span class="water-logo">${logo}</span><div><strong>MapMyWater</strong><small>Groundwater explorer</small></div>`
+close.innerHTML=line('M6 6l12 12M18 6L6 18')
+const tools=doc.createElement('div')
+tools.innerHTML=`<div class="water-net"><span>Monitoring network</span><strong id="water-total">Loading stations…</strong><small id="water-area"></small><small id="water-date"></small></div>
+<h3>Appearance</h3><div class="water-modes">${modes.map((m,i)=>`<button data-look="${m}" type="button"><i></i>${names[i]}</button>`).join('')}</div>
+<label class="water-motion">Reduce motion <input type="checkbox" id="motion-setting"></label>
+<h3>Workspace</h3><div class="water-tabs">${['Explore','Analytics','Decisions'].map((t,i)=>`<button data-view="${i}">${t}</button>`).join('')}</div><h3>Map layers</h3>`
+panel.querySelector('.sidebar-header').after(tools)
+const foot=doc.createElement('footer')
+foot.innerHTML=`<h3>Project</h3><a href="https://nwdp.nwic.gov.in/dataset/ground-water-level-telemetry-daily-cgwb-as-assam" target="_blank" rel="noopener noreferrer">National Water Data Portal <span>↗</span></a><a href="https://groundwater-dashboard-map-my-water.streamlit.app/R_DSS" target="_blank" rel="noopener noreferrer">Original Streamlit DSS <span>↗</span></a><a id="mw-contact" href="https://github.com/abhishekbhor37/MapMyWater" target="_blank" rel="noopener noreferrer">Contact · Project on GitHub <span>↗</span></a><p>Made with <span aria-label="love" role="img" style="color:#ec5479">♥</span> for India’s groundwater</p><small>© ${new Date().getFullYear()} MapMyWater · Version 4.0.0</small><small>Data courtesy of NWDP and reporting agencies.</small>`
+panel.append(foot)
+const legend=panel.querySelectorAll('.accordion-content')
+if(legend[1])legend[1].querySelector('label').textContent='India boundary · always visible'
+if(legend[2])legend[2].insertAdjacentHTML('afterbegin',`<div class="water-colors">${[['#16a34a','Up to 12 hours'],['#f59e0b','Over 12 to 48 hours'],['#94a3b8','Over 48 hours'],['#0284c7','Selected station']].map(([c,label])=>`<div><i style="background:${c}"></i>${label}</div>`).join('')}</div>`)
+for(const title of panel.querySelectorAll('.accordion-title')){
+ title.setAttribute('role','button');title.tabIndex=0
+ const reflect=()=>title.setAttribute('aria-expanded',String(title.parentElement.classList.contains('active')))
+ reflect();new MutationObserver(reflect).observe(title.parentElement,{attributes:true,attributeFilter:['class']})
+ title.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();title.click()}}
+}
+const toggle=by('motion-setting')
+let reduced=read('motion','on')==='off'
+function motion(){
+ const off=system.matches||reduced
+ html.dataset.motion=off?'off':'on';host.dataset.motion=html.dataset.motion
+ toggle.checked=off;toggle.disabled=system.matches
+ if(off)for(const a of doc.getAnimations?.()||[])if(a.id==='water')a.cancel()
+}
+motion();system.addEventListener('change',motion)
+toggle.onchange=()=>{reduced=toggle.checked;save('motion',reduced?'off':'on');motion()}
+function play(node,frames,ms=270,delay=0){
+ if(!node?.animate||html.dataset.motion==='off')return
+ return node.animate(frames,{id:'water',duration:ms,delay,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'})
+}
+const rise=[{opacity:0,transform:'translateY(13px) scale(.99)'},{opacity:1,transform:'none'}]
+function appearance(value,clicked=false){
+ const mode=modes.includes(value)?value:'light'
+ html.dataset.theme=mode;host.dataset.theme=mode
+ doc.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='dark'?'#0b1724':mode==='glass'?'#d7f6f2':'#f4f8fa')
+ for(const b of tools.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',String(mode===b.dataset.look))
+ if(clicked){save('theme',mode);play(tools.querySelector('.water-net'),rise,360)}
+}
+appearance(read('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))
+for(const b of tools.querySelectorAll('[data-look]'))b.onclick=()=>appearance(b.dataset.look,true)
+function show(){
+ if(dialog.open)return
+ by('mw-find')?.blur()
+ for(const [a,b] of [['total','count'],['area','coverage'],['date','generated']])by('water-'+a).textContent=by('mw-'+b)?.textContent||''
+ if(!by('water-total').textContent)by('water-total').textContent=all.length?fmt(all.length)+' stations':'MapMyWater'
+ for(const b of tools.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(active===+b.dataset.view))
+ panel.classList.add('open');panel.setAttribute('aria-hidden','false')
+ dialog.showModal();panel.scrollTop=0;close.focus({preventScroll:true})
+ play(dialog,[{opacity:.2,transform:compact.matches?'translateY(65px)':'translateX(-70px)'},{opacity:1,transform:'none'}],330)
+}
+function hide(){
+ if(!dialog.open)return
+ dialog.close();panel.classList.remove('open');panel.setAttribute('aria-hidden','true')
+}
+for(const b of tools.querySelectorAll('[data-view]'))b.onclick=()=>{hide();tab(+b.dataset.view)}
+opener.addEventListener('click',e=>{e.stopImmediatePropagation();show()},true)
+close.addEventListener('click',e=>{e.stopImmediatePropagation();hide()},true)
+dialog.addEventListener('cancel',e=>{e.preventDefault();hide()})
+dialog.onclick=e=>{if(e.target===dialog)hide()}
+const prefs=doc.createElement('button');prefs.id='water-options';prefs.innerHTML=menuIcon+' Settings';prefs.onclick=show
+root.querySelector('.tag').before(prefs)
+by('mw-layer')?.setAttribute('aria-label','Map layers and appearance')
+function sparkle(e){
+ if(html.dataset.motion==='off')return
+ const node=e.composedPath().find(n=>n.matches?.('button,a,summary,.accordion-title,.control-btn,input[type=checkbox],input[type=radio],.maplibregl-canvas'))
+ if(!node||node.disabled||node.id==='mw-grip')return
+ if(!node.matches('canvas,#mw-grip,#sidebarToggle'))play(node,[{scale:'1'},{scale:'.94',offset:.26},{scale:'1.025',offset:.72},{scale:'1'}],260)
+ if(!e.detail||!e.clientX&&!e.clientY)return
+ const wave=doc.createElement('i')
+ Object.assign(wave.style,{position:'fixed',pointerEvents:'none',borderRadius:'50%',width:'22px',height:'22px',left:e.clientX-11+'px',top:e.clientY-11+'px',zIndex:99999,background:'#15d4ca40',border:'1px solid #4ad9cd'})
+ const parent=dialog.open?dialog:doc.body;parent.append(wave)
+ const a=play(wave,[{opacity:1,transform:'scale(.35)'},{opacity:0,transform:'scale(2.7)'}],420)
+ if(a)a.onfinish=a.oncancel=()=>wave.remove();else wave.remove()
+}
+doc.addEventListener('click',sparkle,true)
+window.addEventListener('mw-station',()=>requestAnimationFrame(()=>{
+ play(by('mw-detail'),rise,300);play(by('mw-value'),[{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],320,60)
+}))
+const count=by('mw-count')
+if(count)new MutationObserver(()=>{play(count,rise,300);if(dialog.open){by('water-total').textContent=count.textContent;by('water-area').textContent=by('mw-coverage')?.textContent||'';by('water-date').textContent=by('mw-generated')?.textContent||''}}).observe(count,{childList:true})
+let previous=active
+const transition=()=>{
+ if(previous===active)return;previous=active
+ if(active){
+ play($('title'),rise,310)
+ const view=$(active===1?'analytics':'dss')
+ Array.from(view.querySelectorAll('section')).slice(0,6).forEach((n,i)=>play(n,rise,340,i*32))
+ }else play(by('mw-summary'),rise)
+}
+new MutationObserver(transition).observe($('title'),{childList:true})
+function charts(node){
+ for(const bar of node.querySelectorAll('.bar b'))play(bar,[{transform:'scaleX(0)',transformOrigin:'left'},{transform:'scaleX(1)',transformOrigin:'left'}],470)
+ for(const curve of node.querySelectorAll('svg polyline,svg path[stroke-width]'))play(curve,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],540)
+}
+for(const n of [$('out'),$('levels'),$('ages'),$('history')]){
+ let timer
+ new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(()=>charts(n),100)}).observe(n,{childList:true})
+}
+}
+assessment();tab(0);mobile();studio()
 let prior
 window.addEventListener('mw-station',event=>{prior=event.detail;if(prior?.latest){choose(prior);$('state').value=prior.state;districts();$('district').value=prior.district;$('query').value='';render()}})
 ;(async()=>{

@@ -584,7 +584,7 @@
    *********************************************************************/
   // Home Button: Return to the initial map view
   document.getElementById('homeBtn').addEventListener('click', () => {
-    map.flyTo({ center: homeCenter, zoom: homeZoom });
+    map[document.documentElement.dataset.motion==="off"?"jumpTo":"flyTo"]({ center: homeCenter, zoom: homeZoom });
   });
 
   // Fullscreen Button: Toggle fullscreen mode
@@ -601,7 +601,7 @@
   document.getElementById('locateBtn').addEventListener('click', () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(pos => {
-        map.flyTo({
+        map[document.documentElement.dataset.motion==="off"?"jumpTo":"flyTo"]({
           center: [pos.coords.longitude, pos.coords.latitude],
           zoom: 12
         });
