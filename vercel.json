@@ -5,6 +5,10 @@
     "api/v1/goa/latest.mjs": {
       "includeFiles": "functions/fallback.json",
       "maxDuration": 30
+    },
+    "api/v1/india/latest.mjs": {
+      "includeFiles": "WebGIS_Project/data/national-wells.json",
+      "maxDuration": 30
     }
   }
 }

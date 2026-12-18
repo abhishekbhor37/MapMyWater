@@ -1,0 +1,247 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-18T11:35:04.678Z",
+    "resourcesFound": 29,
+    "resourcesComplete": 27,
+    "uniqueWells": 4793,
+    "states": 27,
+    "districts": 443,
+    "within12Hours": 0,
+    "between12And48Hours": 3028,
+    "olderThan48Hours": 1765
+  },
+  "reports": [
+    {
+      "resource": "Ground Water Level Bihar_GW Bihar (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "94975719-0754-4fc0-853d-435413e5b0ff",
+      "records": 0,
+      "usableRecords": 0,
+      "wells": 0,
+      "status": "No usable readings"
+    },
+    {
+      "resource": "Ground Water Level CGWB Andhra Pradesh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "1c162dd4-5376-412a-bcaa-135eecdece94",
+      "records": 351998,
+      "usableRecords": 351998,
+      "wells": 374,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Arunachal Pradesh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "6cb9710f-b898-401c-8f08-ed3955621c15",
+      "records": 4440,
+      "usableRecords": 4440,
+      "wells": 4,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Chhattisgarh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "40c11a45-e4ca-46a6-9af7-497844bf5267",
+      "records": 199975,
+      "usableRecords": 199975,
+      "wells": 248,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Chandigarh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "0e479a80-ec78-4771-b7f7-7ffaca8dc26a",
+      "records": 184,
+      "usableRecords": 184,
+      "wells": 1,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Delhi (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "4fad50b3-1bce-43e0-a794-ffaf57d2a139",
+      "records": 26038,
+      "usableRecords": 26038,
+      "wells": 33,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Goa (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "6a4a0630-f612-4d57-b340-51c151ab7562",
+      "records": 38312,
+      "usableRecords": 38312,
+      "wells": 38,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Gujarat (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "b496e769-a678-4948-bd91-de3894fb9471",
+      "records": 355095,
+      "usableRecords": 355095,
+      "wells": 392,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Himachal Pradesh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "619aec0d-d2f4-4229-a941-4a5fb78a614c",
+      "records": 8586,
+      "usableRecords": 8586,
+      "wells": 9,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Haryana (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "bfc07a76-e85b-4e35-89d6-f707fb3a3128",
+      "records": 6852,
+      "usableRecords": 6852,
+      "wells": 9,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Jharkhand (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "83339d36-e9b1-4734-8604-b5c5727e5e6e",
+      "records": 14925,
+      "usableRecords": 14925,
+      "wells": 19,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Jammu & Kashmir (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "64f88a38-4f7d-4ae0-b316-8ffc4fdb48da",
+      "records": 25213,
+      "usableRecords": 25213,
+      "wells": 19,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Karnataka (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "b9a76d29-078e-4551-8092-e22f0e60bb45",
+      "records": 301737,
+      "usableRecords": 301737,
+      "wells": 388,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Kerala (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "570f6e27-38e7-4cda-a855-ee63ed9c26bb",
+      "records": 145062,
+      "usableRecords": 145062,
+      "wells": 222,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Maharashtra (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "53d52a41-1853-449a-b54c-566054a5ad58",
+      "records": 123209,
+      "usableRecords": 123209,
+      "wells": 177,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Meghalaya (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "5839112c-afb1-472e-9326-6eaa23c9a12f",
+      "records": 10910,
+      "usableRecords": 10910,
+      "wells": 15,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Madhya Pradesh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "ad5b97a5-9c42-443b-8069-e1c33875239c",
+      "records": 359138,
+      "usableRecords": 359138,
+      "wells": 380,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Nagaland (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "d66c54d5-db07-4d24-a751-16443f884228",
+      "records": 474,
+      "usableRecords": 474,
+      "wells": 1,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Odisha (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "41c4bba1-a67d-421d-941f-b59e1c7691cd",
+      "records": 61965,
+      "usableRecords": 61965,
+      "wells": 101,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Punjab (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "8d6526d8-e33d-4401-bea1-e34d259d7070",
+      "records": 44648,
+      "usableRecords": 44648,
+      "wells": 52,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Puducherry (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "c234c878-5111-459c-b425-b3baa4a0c08c",
+      "records": 16995,
+      "usableRecords": 16995,
+      "wells": 18,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Rajasthan (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "931ff862-f13e-4754-83f9-55e0dc894f2d",
+      "records": 426164,
+      "usableRecords": 426021,
+      "wells": 536,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Tamil Nadu (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "3bd0c6d5-dd9b-4c07-9c60-6410c1c6bd56",
+      "records": 780288,
+      "usableRecords": 780208,
+      "wells": 749,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Tripura (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "cd023229-a909-4b92-b5e0-5b2f5a34f850",
+      "records": 5441,
+      "usableRecords": 5441,
+      "wells": 6,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Telangana (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "137d0a1c-8fe0-4bb1-97a8-983c28ec96db",
+      "records": 648835,
+      "usableRecords": 648835,
+      "wells": 628,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Uttarakhand (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "6a5836fd-03e8-449c-908f-b98e1f7ffa10",
+      "records": 6001,
+      "usableRecords": 6001,
+      "wells": 10,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB Uttar Pradesh (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "4805b4dc-2d3d-4440-bfbd-968d749493e2",
+      "records": 94051,
+      "usableRecords": 94051,
+      "wells": 163,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level CGWB West Bengal (2026 - 2030) Telemetry Six Hourly",
+      "resourceId": "75641310-f255-4856-bbac-31306f464488",
+      "records": 152576,
+      "usableRecords": 152576,
+      "wells": 201,
+      "status": "Complete"
+    },
+    {
+      "resource": "Ground Water Level (Telemetry - Six Hourly) CGWB Assam (2026-2030)",
+      "resourceId": "b9e460b1-84f9-42c3-b85c-ec51d696957b",
+      "records": 0,
+      "usableRecords": 0,
+      "wells": 0,
+      "status": "No usable readings"
+    }
+  ]
+}
