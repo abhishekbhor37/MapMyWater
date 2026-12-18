@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "outputDirectory": "WebGIS_Project",
+  "functions": {
+    "api/v1/goa/latest.mjs": {
+      "includeFiles": "functions/fallback.json",
+      "maxDuration": 30
+    }
+  }
+}

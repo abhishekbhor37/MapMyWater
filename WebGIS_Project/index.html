@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MapMyWater | Groundwater map</title>
+
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'"/>
+
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <style>
+    /* -------------------------------------------------------------------------
+     * 1. Base Layout & Map Container
+     * ------------------------------------------------------------------------- */
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      color: #2c3e50;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow: hidden; /* Prevent body scrollbars */
+    }
+
+    #map {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 2. Sidebar
+     * ------------------------------------------------------------------------- */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -300px;
+      width: 300px;
+      height: 100%;
+      padding: 12px;
+      background-color: rgba(255, 255, 255, 0.97);
+      box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+      border-right: 1px solid rgba(0, 0, 0, 0.05);
+      transition: left 0.3s ease;
+      z-index: 1000;
+      overflow-y: auto;
+    }
+    .sidebar.open {
+      left: 0;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background-color: #06b6d4;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+    
+    .brand h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .sidebar-close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 3. Sidebar Toggle Button
+     * ------------------------------------------------------------------------- */
+    #sidebarToggle {
+      position: fixed;
+      top: 20px;
+      left: 8px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      z-index: 1100;
+    }
+
+    #sidebarToggle i {
+      font-size: 18px;
+      color: #0f172a;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 4. Accordion / Layer Sections
+     * ------------------------------------------------------------------------- */
+    .accordion-item {
+      border-radius: 6px;
+      border: 1px solid rgba(0,0,0,0.1);
+      background: #f8fafc;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .accordion-item.active {
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .accordion-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .accordion-title:hover {
+      background: #f0f0f0;
+    }
+
+    .accordion-title .left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .accordion-title i {
+      color: #06b6d4;
+      width: 20px;
+      text-align: center;
+    }
+    
+    /* Animation for the arrow icon */
+    .accordion-title i.fa-chevron-down {
+      transition: transform 0.3s ease;
+    }
+    .accordion-item.active .accordion-title i.fa-chevron-down {
+      transform: rotate(180deg);
+    }
+
+    .accordion-content {
+      display: none;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .accordion-item.active .accordion-content {
+      display: block;
+    }
+    
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      transform: scale(1.05);
+      cursor: pointer;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 5. Top Controls (Fullscreen / Locate / Home)
+     * ------------------------------------------------------------------------- */
+    .top-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      z-index: 1100;
+      display: flex;
+      gap: 6px;
+    }
+
+    .control-btn {
+      background: rgba(255,255,255,0.95);
+      border-radius: 6px;
+      padding: 6px 10px;
+      border: 1px solid rgba(0,0,0,0.1);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .control-btn i {
+      font-size: 16px;
+      color: #0f172a;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 6. Pop-up Styling
+     * ------------------------------------------------------------------------- */
+    .maplibregl-popup {
+      max-width: 250px;
+      font-family: Arial, sans-serif;
+    }
+
+    .maplibregl-popup-content h3 {
+      font-size: 1.1em;
+      margin: 0 0 5px;
+      color: #06b6d4;
+    }
+
+    .maplibregl-popup-content p {
+      margin: 0;
+      font-size: 0.9em;
+      color: #334155;
+    }
+
+    /* -------------------------------------------------------------------------
+     * 7. Responsive
+     * ------------------------------------------------------------------------- */
+    @media(max-width:820px){
+      .sidebar {
+        width: 80%;
+        left: -80%;
+      }
+      .sidebar.open {
+        left:0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div id="map"></div>
+<div id="atlas" style="position:fixed;inset:0;background:#deedf4;z-index:2">
+  <svg id="district-map" aria-label="India district map" viewBox="-100 -150 3500 3800" width="100%" height="100%" fill="#fafaf5" stroke="#779fa9" stroke-width="1.3"></svg>
+</div>
+<div style="position:fixed;top:16px;left:60px;z-index:20;background:white;padding:12px;border-radius:10px;box-shadow:0 2px 10px #14324225;max-width:55vw">
+  <strong>MapMyWater</strong>
+  <input type="search" id="district-search" placeholder="Find a district" aria-label="Find a district" list="district-names" style="display:block;padding:7px;width:100%;box-sizing:border-box;margin-top:6px">
+  <datalist id="district-names"></datalist>
+  <button id="reset-district">All India</button>
+  <button id="map-mode" hidden>Satellite</button>
+  <span id="district-status" role="status">Loading map…</span>
+</div>
+<script src="districts.js"></script>
+
+<div class="top-controls">
+  <div id="homeBtn" class="control-btn" title="Go Home"><i class="fa fa-home"></i></div>
+  <div id="fullscreenBtn" class="control-btn" title="Fullscreen"><i class="fa fa-expand"></i></div>
+  <div id="locateBtn" class="control-btn" title="Locate Me"><i class="fa fa-crosshairs"></i></div>
+</div>
+
+<button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle Sidebar"><i class="fa fa-ellipsis-v"></i></button>
+
+<aside class="sidebar" id="sidebar" aria-hidden="true">
+  <div class="sidebar-header">
+    <div class="brand">
+      <div class="logo">SI</div>
+      <div>
+        <h2>WebGIS Portal</h2>
+        <div style="font-size:12px;color:#64748b;">MapLibre • Esri Satellite</div>
+      </div>
+    </div>
+    <button class="close-btn" id="sidebarClose" aria-label="Close Sidebar">&times;</button>
+  </div>
+
+  <div class="accordion-item active">
+    <div class="accordion-title">
+      <div class="left"><i class="fa fa-globe"></i> Basemap</div>
+      <div><i class="fa fa-chevron-down"></i></div>
+    </div>
+    <div class="accordion-content">
+      <div class="control-row">
+        <input type="radio" name="basemap" id="bm_esri" checked>
+        <label for="bm_esri">Esri Satellite</label>
+      </div>
+      <div class="control-row">
+        <input type="radio" name="basemap" id="bm_osm">
+        <label for="bm_osm">OpenStreetMap</label>
+      </div>
+      <div class="control-row">
+        <input type="radio" name="basemap" id="bm_toner">
+        <label for="bm_toner">Stamen Toner</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="accordion-item">
+    <div class="accordion-title">
+      <div class="left"><i class="fa fa-layer-group"></i> Boundaries</div>
+      <div><i class="fa fa-chevron-down"></i></div>
+    </div>
+    <div class="accordion-content">
+      <div class="control-row">
+        <label>National Boundary (India) — fixed</label>
+      </div>
+      <hr>
+      <div class="control-row">
+        <input type="checkbox" id="stateCheckbox">
+        <label for="stateCheckbox">State boundaries</label>
+      </div>
+      <div class="control-row">
+        <input type="checkbox" id="districtCheckbox">
+        <label for="districtCheckbox">District boundaries</label>
+      </div>
+    </div>
+  </div>
+  
+  <div class="accordion-item">
+    <div class="accordion-title">
+      <div class="left"><i class="fa fa-info-circle"></i> Legend</div>
+      <div><i class="fa fa-chevron-down"></i></div>
+    </div>
+    <div class="accordion-content">
+      <div class="control-row">
+        <div style="width:20px;height:2px;background:#ef4444;margin-right:8px;"></div>
+        National Boundary
+      </div>
+      <div class="control-row">
+        <div style="width:20px;height:2px;background:#0ea5a4;margin-right:8px;"></div>
+        State Boundary
+      </div>
+      <div class="control-row">
+        <div style="width:20px;height:2px;background:#06b6d4;margin-right:8px;"></div>
+        District Boundary
+      </div>
+    </div>
+  </div>
+
+</aside>
+
+<section id="dwlr-readings" aria-label="Groundwater readings" style="position:absolute;bottom:40px;left:12px;z-index:10;background:white;padding:12px;max-width:min(320px,85vw);border-radius:8px">
+  <label for="dwlr-station">CGWB well</label>
+  <select id="dwlr-station" disabled><option>Loading wells…</option></select>
+  <div id="dwlr-reading" role="status"></div>
+</section>
+<script src="dwlr-readings.js"></script>
+
+<script>
+  async function startMap() {
+  const maplibreSources = [
+    'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/',
+    'https://unpkg.com/maplibre-gl@4.7.1/dist/',
+  ];
+  for (const source of maplibreSources) {
+    try {
+      await Promise.all([loadMapAsset(source + 'maplibre-gl.js', 'script'),
+        loadMapAsset(source + 'maplibre-gl.css', 'link')]);
+      if (window.maplibregl) break;
+    } catch (error) {
+      console.warn('MapLibre dependency unavailable', error);
+    }
+  }
+  if (!window.maplibregl) throw new Error('MapLibre failed to load');
+  /*********************************************************************
+   * CONFIGURATION
+   *********************************************************************/
+  const pathNational  = 'data/national_web.geojson';
+  const pathState     = 'data/state_web.geojson';
+  const pathDistrict  = 'data/district_web.geojson';
+  const homeCenter    = [78.9629, 22.5937];
+  const homeZoom      = 4;
+
+  /*********************************************************************
+   * MAP INITIALIZATION
+   *********************************************************************/
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: {
+      version: 8,
+      sources: {
+        'esri-satellite': {
+          type: 'raster',
+          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+          tileSize: 256,
+          attribution: 'Tiles © Esri'
+        },
+        'osm-tiles': {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '© OpenStreetMap contributors'
+        },
+        'stamen-toner': {
+          type: 'raster',
+          tiles: ['https://stamen-tiles.a.ssl.fastly.net/toner/{z}/{x}/{y}.png'],
+          tileSize: 256
+        }
+      },
+      layers: [
+        { id: 'esri-satellite', type: 'raster', source: 'esri-satellite' },
+        { id: 'osm-tiles', type: 'raster', source: 'osm-tiles', layout: { 'visibility': 'none' } },
+        { id: 'stamen-toner', type: 'raster', source: 'stamen-toner', layout: { 'visibility': 'none' } }
+      ]
+    },
+    center: homeCenter,
+    zoom: homeZoom
+  });
+
+  // Add default MapLibre controls
+  map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+  map.addControl(new maplibregl.FullscreenControl(), 'top-right');
+  map.addControl(new maplibregl.GeolocateControl({ positionOptions: {enableHighAccuracy: true}, trackUserLocation: true }), 'top-right');
+
+  /*********************************************************************
+   * LOAD BOUNDARIES AND ADD LAYERS
+   * Await for map to be loaded before adding new sources and layers
+   *********************************************************************/
+  map.on('load', async () => {
+    const mode = document.getElementById('map-mode');
+    const atlas = document.getElementById('atlas');
+    mode.hidden = false;
+    mode.onclick = () => {
+      atlas.hidden = !atlas.hidden;
+      mode.textContent = atlas.hidden ? 'District map' : 'Satellite';
+      map.resize();
+    };
+    // 1. Load National Boundary (always visible)
+    try {
+      const natData = await (await fetch(pathNational)).json();
+      map.addSource('nationalBoundarySrc', { type: 'geojson', data: natData });
+      map.addLayer({
+        id: 'nationalBoundary',
+        type: 'line',
+        source: 'nationalBoundarySrc',
+        paint: { 'line-color': '#ef4444', 'line-width': 3 }
+      });
+    } catch (err) {
+      console.error('Error loading national boundary', err);
+      alert('Could not load National Boundary data.');
+    }
+
+    // 2. Load State Boundary (toggleable)
+    try {
+      const stData = await (await fetch(pathState)).json();
+      map.addSource('stateBoundarySrc', { type: 'geojson', data: stData });
+      map.addLayer({
+        id: 'stateBoundary',
+        type: 'line',
+        source: 'stateBoundarySrc',
+        paint: { 'line-color': '#0ea5a4', 'line-width': 2 },
+        layout: { visibility: 'none' } // Initially hidden
+      });
+      // Add a click listener for the state boundary layer to show a popup
+      map.on('click', 'stateBoundary', (e) => {
+        const feature = e.features[0];
+        // Ensure feature properties exist before accessing them
+        if (feature && feature.properties) {
+          const name = feature.properties.State || 'N/A';
+          new maplibregl.Popup()
+            .setLngLat(e.lngLat)
+            .setHTML(`<h3>${name}</h3><p>State Boundary</p>`)
+            .addTo(map);
+        }
+      });
+    } catch (err) {
+      console.error('Error loading state boundary', err);
+      alert('Could not load State Boundary data.');
+    }
+
+    // 3. Load District Boundary (toggleable)
+    try {
+      const dtData = await (await fetch(pathDistrict)).json();
+      map.addSource('districtBoundarySrc', { type: 'geojson', data: dtData });
+      map.addLayer({
+        id: 'districtBoundary',
+        type: 'line',
+        source: 'districtBoundarySrc',
+        paint: { 'line-color': '#06b6d4', 'line-width': 1.2 },
+        layout: { visibility: 'none' } // Initially hidden
+      });
+      // Add a click listener for the district boundary layer to show a popup
+      map.on('click', 'districtBoundary', (e) => {
+        const feature = e.features[0];
+        if (feature && feature.properties) {
+          const name = feature.properties.District || 'N/A';
+          new maplibregl.Popup()
+            .setLngLat(e.lngLat)
+            .setHTML(`<h3>${name}</h3><p>District Boundary</p>`)
+            .addTo(map);
+        }
+      });
+    } catch (err) {
+      console.error('Error loading district boundary', err);
+      alert('Could not load District Boundary data.');
+    }
+  });
+
+  /*********************************************************************
+   * SIDEBAR & ACCORDION FUNCTIONALITY
+   *********************************************************************/
+  const sidebar = document.getElementById('sidebar');
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebarClose = document.getElementById('sidebarClose');
+  const accordionTitles = document.querySelectorAll('.accordion-title');
+
+  // Toggle sidebar visibility
+  sidebarToggle.addEventListener('click', () => {
+    sidebar.classList.add('open');
+    sidebar.setAttribute('aria-hidden', 'false');
+  });
+  sidebarClose.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    sidebar.setAttribute('aria-hidden', 'true');
+  });
+
+  // Close sidebar on map click if it's open
+  map.getCanvas().addEventListener('click', (e) => {
+    if (!sidebar.contains(e.target) && sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      sidebar.setAttribute('aria-hidden', 'true');
+    }
+  });
+
+  // Toggle accordion content visibility
+  accordionTitles.forEach(title => {
+    title.addEventListener('click', () => {
+      title.parentElement.classList.toggle('active');
+    });
+  });
+
+  /*********************************************************************
+   * BASEMAP SWITCHING
+   *********************************************************************/
+  document.getElementById('bm_esri').addEventListener('change', () => switchBasemap('esri-satellite'));
+  document.getElementById('bm_osm').addEventListener('change', () => switchBasemap('osm-tiles'));
+  document.getElementById('bm_toner').addEventListener('change', () => switchBasemap('stamen-toner'));
+
+  // Function to toggle basemap visibility
+  function switchBasemap(selectedId) {
+    const basemapLayers = ['esri-satellite', 'osm-tiles', 'stamen-toner'];
+    basemapLayers.forEach(id => {
+      if (map.getLayer(id)) {
+        map.setLayoutProperty(id, 'visibility', id === selectedId ? 'visible' : 'none');
+      }
+    });
+  }
+  
+  /*********************************************************************
+   * BOUNDARY TOGGLES (State & District)
+   *********************************************************************/
+  document.getElementById('stateCheckbox').addEventListener('change', (e) => {
+    const visibility = e.target.checked ? 'visible' : 'none';
+    if (map.getLayer('stateBoundary')) {
+      map.setLayoutProperty('stateBoundary', 'visibility', visibility);
+    }
+  });
+
+  document.getElementById('districtCheckbox').addEventListener('change', (e) => {
+    const visibility = e.target.checked ? 'visible' : 'none';
+    if (map.getLayer('districtBoundary')) {
+      map.setLayoutProperty('districtBoundary', 'visibility', visibility);
+    }
+  });
+
+  /*********************************************************************
+   * TOP CONTROLS (Home, Fullscreen, Locate)
+   *********************************************************************/
+  // Home Button: Return to the initial map view
+  document.getElementById('homeBtn').addEventListener('click', () => {
+    map.flyTo({ center: homeCenter, zoom: homeZoom });
+  });
+
+  // Fullscreen Button: Toggle fullscreen mode
+  document.getElementById('fullscreenBtn').addEventListener('click', () => {
+    const mapContainer = document.getElementById('map');
+    if (!document.fullscreenElement) {
+      mapContainer.requestFullscreen().catch(e => console.error(e));
+    } else {
+      document.exitFullscreen();
+    }
+  });
+
+  // Locate Button: Find user's current location and fly to it
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        map.flyTo({
+          center: [pos.coords.longitude, pos.coords.latitude],
+          zoom: 12
+        });
+      }, err => alert('Could not get location: ' + err.message));
+    } else {
+      alert('Geolocation not supported by this browser.');
+    }
+  });
+  }
+
+  function loadMapAsset(url, tag) {
+    return new Promise((resolve, reject) => {
+      const element = document.createElement(tag);
+      if (tag === 'script') {
+        element.src = url;
+      } else {
+        element.rel = 'stylesheet';
+        element.href = url;
+      }
+      element.onload = resolve;
+      element.onerror = () => {
+        element.remove();
+        reject(new Error(url));
+      };
+      document.head.append(element);
+    });
+  }
+
+  startMap().catch((error) => {
+    console.error(error);
+    document.getElementById('map').textContent = 'The map is temporarily unavailable.';
+  });
+</script>
+
+</body>
+</html>
