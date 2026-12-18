@@ -95,7 +95,7 @@ function tab(i){
  active=i;main.hidden=!i;$('title').textContent=labels[i];$('analytics').hidden=i!==1;$('dss').hidden=i!==2
  labels.forEach((_,j)=>$('t'+j).setAttribute('aria-pressed',String(i===j)))
  main.scrollTop=0
- if(i)render();else window.dispatchEvent(new Event('resize'))
+ if(i){render();document.getElementById('mw-find')?.blur()}else window.dispatchEvent(new Event('resize'))
 }
 labels.forEach((_,i)=>$('t'+i).onclick=()=>tab(i))
 root.addEventListener('keydown',e=>{if(e.key==='Escape')tab(0)})
@@ -128,7 +128,8 @@ function render(){
  const q=$('query').value.trim().toLowerCase()
  filtered=all.filter(s=>(!$('state').value||s.state===$('state').value)&&(!$('district').value||s.district===$('district').value)&&s.name.toLowerCase().includes(q))
  const {n,median,counts,bins}=stats(filtered,Date.now())
- $('scope').textContent=`${fmt(n)} stations in view · ${new Set(filtered.map(s=>s.state+'|'+s.district)).size} districts`
+ const districtCount=new Set(filtered.map(s=>s.state+'|'+s.district)).size
+ $('scope').textContent=`${fmt(n)} station${n===1?'':'s'} in view · ${districtCount} district${districtCount===1?'':'s'}`
  $('metrics').innerHTML=cards([['Station IDs',fmt(n)],['Median level',n?fmt(median)+' m':'—'],['Within 12 h',fmt(counts[0])],['Older than 48 h',fmt(counts[2])]])
  $('levels').innerHTML=bars(['Below −20','−20 to −10','−10 to −5','−5 to 0','Zero','Above 0'],bins)
  $('ages').innerHTML=bars(['Up to 12 h','12–48 h','Over 48 h','Unknown'],counts)
@@ -221,7 +222,127 @@ $('resetModel').onclick=()=>{for(const [id,,d] of fields)$('x'+id).value=d;$('us
 $('report').onclick=()=>{if($('audit'))$('audit').open=true;docs.open=true;window.print()}
 run()
 }
-assessment();tab(0)
+function mobile(){
+const media=matchMedia('(max-width: 820px), (max-height: 540px) and (pointer: coarse)')
+const by=id=>document.getElementById(id),card=by('mw-detail'),atlas=by('atlas'),mode=by('map-mode')
+const icon=path=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+const icons=['M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15M15 6v15','M4 4v16h17M9 15v-4M14 15V5M19 15V8','M3 7h5m4 0h9M3 17h10m4 0h4M8 4h4v6H8zM13 14h4v6h-4z']
+const style=document.createElement('style')
+style.textContent=`nav button svg{display:none}
+@media (max-width:820px),(max-height:540px) and (pointer:coarse){
+:host{--safe:env(safe-area-inset-bottom,0px)}
+main{padding:calc(17px + env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) calc(95px + var(--safe)) max(15px,env(safe-area-inset-left));overscroll-behavior:contain}
+nav{bottom:0;left:0;transform:none;right:0;display:grid;grid-template-columns:repeat(3,1fr);width:auto;gap:5px;padding:6px max(10px,env(safe-area-inset-right)) calc(6px + var(--safe)) max(10px,env(safe-area-inset-left));border:0;border-top:1px solid #dfe9ec;border-radius:0;box-shadow:0 -4px 20px #122f4210}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:15px;height:54px;padding:3px;border-radius:16px;color:#50657a}
+nav button svg{display:block;width:22px;height:22px}
+nav button[aria-pressed=true]{background:#dff4f0;color:#006c66}
+input,select{font-size:16px;width:100%;min-height:44px}button,summary{min-height:44px}summary{display:flex;align-items:center;justify-content:space-between}summary:after{content:'+';font-size:22px}details[open]>summary:after{content:'−'}
+h1{font-size:29px}h2{font-size:17px}section{padding:15px;min-width:0;overflow-wrap:anywhere}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cards section{padding:13px}.row label{flex:1 1 145px}.grid{grid-template-columns:minmax(0,1fr);gap:0}.bar{grid-template-columns:95px minmax(12px,1fr) auto}td,th{font-size:12px}#out table{table-layout:fixed}#out td{overflow-wrap:anywhere}#analytics table:has(#rows),#rows,#rows tr,#rows td{display:block}#analytics table:has(#rows) thead{display:none}#rows tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid #dfe9ec;padding:9px 0}#rows td{padding:0;border:0;color:#526b7b}#rows td:first-child{grid-column:1;grid-row:1}#rows td button{background:none;color:#006e72;border:none;padding:0;text-align:left;font-size:15px}#rows td:nth-child(4){grid-column:2;grid-row:1;font-size:16px;font-weight:800;color:#123649}#rows td:nth-child(4):after{content:' m'}#rows td:nth-child(5){grid-column:1/3}
+}`
+root.append(style)
+const outer=document.createElement('style')
+outer.textContent=`
+#mw-phone,#mw-grip,#mw-actions{display:none}
+body.phone-map{--foot:calc(66px + env(safe-area-inset-bottom,0px));--top:calc(12px + env(safe-area-inset-top,0px));--edge:max(12px,env(safe-area-inset-left),env(safe-area-inset-right))}
+.phone-map #map,.phone-map #atlas{bottom:var(--foot)!important;height:auto!important}
+.phone-map #atlas+div,.phone-map #sidebarToggle,.phone-map #mw-summary,.phone-map .maplibregl-ctrl-top-right,.phone-map .maplibregl-ctrl-scale{display:none!important}
+.phone-map #mw-phone{display:block;position:fixed;z-index:120;top:var(--top);left:var(--edge);right:var(--edge);color:#10394b;pointer-events:none}
+.phone-map #mw-phone>*{pointer-events:auto}
+#mw-phone *{box-sizing:border-box}#mw-phone svg{width:22px;height:22px;flex:none}
+#mw-phone button,#mw-actions button{border:none;background:white;color:#12394b;min-height:44px;min-width:44px;font:700 13px Manrope,system-ui;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+#mw-phone button:active,#mw-actions button:active{background:#dff4f0}
+#mw-phone .finder{border-radius:25px;background:#fff;box-shadow:0 4px 20px #112d4930;display:flex;align-items:center;padding:4px 6px 4px 14px;gap:9px}
+#mw-phone .finder>svg{color:#008886}
+#mw-phone input{min-width:0;flex:1;font-size:16px;outline:none;padding:0;border:0;background:white;color:#14384a}
+#mw-phone .finder:focus-within{box-shadow:0 0 0 3px #139891,0 5px 20px #0c405426}
+#mw-phone .finder button{border-radius:50%;background:#ecf6f6}
+#mw-phone .chips{display:flex;gap:7px;margin-top:9px;overflow:auto;scrollbar-width:none;max-width:100%;width:max-content;border-radius:23px}
+#mw-phone .chips button{border-radius:24px;padding:0 14px;white-space:nowrap;flex:none}
+#mw-phone .chips button:first-child{background:#11394b;color:white}
+#mw-phone [hidden]{display:none!important}
+#mw-phone .matches{margin-top:7px;border-radius:18px;overflow:auto;background:white;box-shadow:0 10px 28px #09233c26;max-height:min(40dvh,340px);overscroll-behavior:contain}
+#mw-phone .matches button{display:block;text-align:left;padding:12px 16px;width:100%;border-bottom:1px solid #eff3f3}
+#mw-phone small{display:block;color:#506b79;font-size:12px;font-weight:500}
+#mw-phone .locate{position:fixed;right:var(--edge);top:calc(var(--top) + 118px);border-radius:50%;box-shadow:0 3px 12px #102a4329}
+#mw-phone .legend{position:fixed;bottom:calc(var(--foot) + 33px);left:var(--edge);background:white;border-radius:18px;padding:9px 13px;font-size:11px;box-shadow:0 2px 12px #102a431f}
+#mw-phone .legend b{margin-right:10px}#mw-phone .legend i{display:inline-block;border-radius:50%;width:8px;height:8px;margin:0 3px 0 6px}
+.phone-map #mw-detail:not([hidden]){display:block!important;position:fixed;z-index:140;left:0!important;right:0!important;bottom:var(--foot)!important;top:auto!important;width:100%!important;height:var(--snap,235px);max-height:calc(100dvh - var(--foot) - var(--top) - 6px)!important;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border-radius:24px 24px 0 0;padding:0 max(19px,var(--edge)) 18px;box-shadow:0 -8px 28px #0d334222;transition:height .2s ease}
+.phone-map #mw-grip{display:block;position:sticky;top:0;z-index:2;background:#fff;border:none;width:calc(100% - 44px);height:33px;touch-action:none;cursor:grab}
+.phone-map #mw-grip:before{content:'';position:absolute;width:44px;height:5px;border-radius:3px;background:#bed0d6;left:calc(50% + 22px);transform:translateX(-50%);top:12px}
+.phone-map #mw-close{top:7px;right:var(--edge);height:44px;width:44px;z-index:3}
+.phone-map #mw-detail>.mw-caption{display:none}.phone-map #mw-name{margin:0 48px 0 0;font-size:20px}
+.phone-map .mw-measurement{padding:10px 14px;margin:12px 0}.phone-map #mw-value{font-size:25px;margin:0}
+.phone-map #mw-actions{display:flex;gap:8px;margin:9px 0}.phone-map #mw-actions button{flex:1;background:#e8f5f3;color:#056460;border-radius:12px}
+.phone-map #mw-nearby,.phone-map #mw-detail .mw-btn{font-size:16px;min-height:44px}
+.phone-map #sidebar{padding-top:calc(16px + var(--top));padding-bottom:100px;max-width:90vw}.phone-map #sidebarClose{min-width:44px;min-height:44px}
+.phone-map.mw-selected .legend,.phone-map.mw-typing .legend,.phone-map.mw-typing .locate,.phone-map.mw-typing #mw-detail:not([hidden]){display:none!important}
+.phone-map.mw-selected .maplibregl-ctrl-bottom-right{bottom:var(--snap,235px)}
+@media(max-height:540px) and (orientation:landscape){.phone-map #mw-detail:not([hidden]){left:auto!important;width:min(46vw,395px)!important;border-radius:18px 18px 0 0}.phone-map #mw-phone{right:49vw}.phone-map #mw-phone .locate{left:var(--edge);right:auto}.phone-map .legend{display:none}}
+@media(prefers-reduced-motion:reduce){.phone-map #mw-detail{transition:none!important}}`
+document.head.append(outer)
+const ui=document.createElement('div');ui.id='mw-phone'
+ui.innerHTML=`<div class="finder">${icon('M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z M8 15q0 4 4 4')}<input id="mw-find" type="search" autocomplete="off" aria-label="Search wells, districts or states" placeholder="Search wells or places"><button aria-label="Map layers" id="mw-layer">${icon('M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5')}</button></div>
+<div id="mw-list" class="matches" hidden></div><div class="chips" id="mw-chips"><button id="mw-home">All India</button><button id="mw-mode">Districts</button><button id="mw-key">Legend</button></div>
+<button id="mw-gps" class="locate" aria-label="Locate me">${icon('M12 2v4m0 12v4M2 12h4m12 0h4M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4')}</button>
+<div class="legend"><b id="mw-total">MapMyWater</b><span id="mw-colors"><i style="background:#16a34a"></i>≤12 h<i style="background:#f59e0b"></i>12–48 h<i style="background:#94a3b8"></i>48+ h</span></div>`
+document.body.append(ui)
+if(mode){const availability=()=>by('mw-mode').disabled=mode.hidden;new MutationObserver(availability).observe(mode,{attributes:true,attributeFilter:['hidden']});availability()}
+const input=by('mw-find'),list=by('mw-list'),grip=document.createElement('button')
+grip.id='mw-grip';grip.setAttribute('aria-label','Expand or collapse details')
+const actions=document.createElement('div');actions.id='mw-actions';actions.innerHTML='<button id="mw-stats">Analytics</button><button id="mw-plan">Plan scenario</button>'
+if(card){
+ card.prepend(grip);card.querySelector('.mw-measurement')?.after(actions)
+ actions.children[0].onclick=()=>tab(1);actions.children[1].onclick=()=>tab(2)
+}
+let snap=1,drag=null,moved=false
+function height(){return [98,Math.min(265,innerHeight*.42),innerHeight*.75][snap]}
+function settle(n){snap=n;document.body.style.setProperty('--snap',height()+'px');if(card)card.scrollTop=0;grip.setAttribute('aria-expanded',String(n===2))}
+grip.onpointerdown=e=>{drag=[e.clientY,card.clientHeight];moved=false;grip.setPointerCapture(e.pointerId);card.style.transition='none'}
+grip.onpointermove=e=>{if(!drag)return;const delta=drag[0]-e.clientY;if(Math.abs(delta)>5)moved=true;document.body.style.setProperty('--snap',Math.min(innerHeight*.8,Math.max(88,drag[1]+delta))+'px')}
+grip.onpointerup=e=>{if(!drag)return;const dy=drag[0]-e.clientY;drag=null;card.style.transition='';settle(Math.abs(dy)<26?snap:Math.min(2,Math.max(0,snap+Math.sign(dy))))}
+grip.onpointercancel=()=>{drag=null;card.style.transition='';settle(snap)}
+grip.onclick=e=>{if(!moved||!e.detail)settle(snap===2?1:2);moved=false}
+function dismiss(){list.hidden=true;by('mw-chips').hidden=false;input.blur();document.body.classList.remove('mw-typing')}
+function search(){
+ list.replaceChildren();list.hidden=false;by('mw-chips').hidden=true;document.body.classList.add('mw-typing')
+ const q=input.value.trim().toLowerCase()
+ if(atlas&&!atlas.hidden&&by('district-names')?.options?.length){
+ const choices=Array.from(by('district-names').options).filter(o=>o.value.toLowerCase().includes(q)).slice(0,60)
+ for(const option of choices){const b=document.createElement('button');b.textContent=option.value;b.onclick=()=>{const d=by('district-search');d.value=option.value;d.dispatchEvent(new Event('input',{bubbles:true}));d.dispatchEvent(new Event('change',{bubbles:true}));dismiss();input.value=''};list.append(b)}
+ if(!choices.length)list.textContent='No matching districts'
+ return
+ }
+ const hits=q?all.filter(s=>[s.name,s.state,s.district].some(t=>t?.toLowerCase().includes(q))).slice(0,60):all.slice(0,6)
+ const hint=document.createElement('small');hint.style.padding='10px 16px';hint.textContent=!all.length?'Station data unavailable':!q?'Latest observations':hits.length===60?'First 60 matches · refine your search':hits.length+' matches';list.append(hint)
+ for(const s of hits){
+ const b=document.createElement('button'),sub=document.createElement('small');b.textContent=s.name;sub.textContent=s.district+' · '+s.state+' · '+fmt(s.latest.levelMeters)+' m';b.append(sub);list.append(b)
+ b.onclick=()=>{dismiss();input.value='';window.dispatchEvent(new CustomEvent('mw-focus',{detail:s}))}
+ }
+}
+input.oninput=input.onfocus=search
+input.onkeydown=e=>{if(e.key==='Escape')dismiss();if(e.key==='Enter')list.querySelector('button')?.click()}
+document.addEventListener('pointerdown',e=>{if(!list.hidden&&!ui.contains(e.target))dismiss()})
+by('mw-layer').onclick=()=>{dismiss();by('sidebarToggle')?.click()}
+by('mw-gps').onclick=()=>{dismiss();if(atlas&&!atlas.hidden)mode.click();(document.querySelector('.maplibregl-ctrl-geolocate')||by('locateBtn'))?.click()}
+by('mw-key').onclick=()=>{const key=by('mw-colors');key.hidden=!key.hidden}
+by('mw-mode').onclick=()=>{by('mw-close')?.click();mode?.click();by('mw-mode').textContent=atlas?.hidden?'Districts':'Well map'}
+by('mw-home').onclick=()=>{by('mw-close')?.click();by('reset-district')?.click();if(atlas&&!atlas.hidden)mode?.click();by('mw-mode').textContent='Districts';window.dispatchEvent(new Event('mw-india'))}
+window.addEventListener('mw-station',()=>{if(media.matches){dismiss();settle(1)}})
+function sync(){
+ document.body.classList.toggle('phone-map',media.matches)
+ for(let i=0;i<3;i++){
+ const b=$('t'+i);b.setAttribute('aria-label',labels[i]);b.innerHTML=media.matches?icon(icons[i])+['Explore','Analytics','Decisions'][i]:labels[i]
+ }
+ if(!media.matches)dismiss()
+ if(atlas){const updateMode=()=>{by('mw-mode').textContent=atlas.hidden?'Districts':'Well map';input.placeholder=atlas.hidden?'Search wells or places':'Search districts'};updateMode();if(!atlas.dataset.mwObserved){new MutationObserver(updateMode).observe(atlas,{attributes:true,attributeFilter:['hidden']});atlas.dataset.mwObserved='1'}}
+ settle(snap);window.dispatchEvent(new Event('resize'))
+}
+media.addEventListener('change',sync);sync()
+if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(media.matches)list.style.maxHeight=Math.max(85,Math.min(innerHeight*.4,window.visualViewport.height-105))+'px'})
+const count=by('mw-count')
+if(count){const read=()=>by('mw-total').textContent=count.textContent;new MutationObserver(read).observe(count,{childList:true,subtree:true});read()}
+}
+assessment();tab(0);mobile()
 let prior
 window.addEventListener('mw-station',event=>{prior=event.detail;if(prior?.latest){choose(prior);$('state').value=prior.state;districts();$('district').value=prior.district;$('query').value='';render()}})
 ;(async()=>{

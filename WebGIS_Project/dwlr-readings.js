@@ -402,6 +402,15 @@ function row(label,value) {
   el("mw-metadata").append(line);
 }
 
+
+window.addEventListener('mw-focus',event=>{
+ const s=event.detail
+ if(!s||!s.latest)return
+ const group=stations.filter(x=>x.latitude===s.latitude&&x.longitude===s.longitude)
+ showStation(s,group.length?group:[s])
+ focusWell(s)
+})
+window.addEventListener('mw-india',()=>map?.fitBounds([[68,6],[98,37]],{padding:{top:Math.min(122,innerHeight*.24),bottom:Math.min(76,innerHeight*.14),left:28,right:28},duration:480}))
 function showStation(s, nearby = [s]) {
   if(s) window.dispatchEvent(new CustomEvent('mw-station',{detail:s}));
 
@@ -497,7 +506,7 @@ function focusWell(s) {
     center:[s.longitude,s.latitude],
     zoom:14,
     duration:950,
-    offset:window.innerWidth > 700 ? [-100,0] : [0,-100]
+    offset:innerWidth > 820 ? [-100,0] : innerWidth > innerHeight ? [-Math.round(innerWidth*.2),0] : [0,-Math.min(90,innerHeight*.1)]
   });
 }
 
