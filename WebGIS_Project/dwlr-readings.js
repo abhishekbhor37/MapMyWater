@@ -403,6 +403,8 @@ function row(label,value) {
 }
 
 function showStation(s, nearby = [s]) {
+  if(s) window.dispatchEvent(new CustomEvent('mw-station',{detail:s}));
+
   if (!s) return;
 
   selected = s;
