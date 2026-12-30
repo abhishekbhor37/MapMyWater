@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { latest as goaLatest } from './functions/telemetry.mjs';
 import indiaLatest from './api/v1/india/latest.mjs';
+import assistantHandler from './api/v1/assistant.mjs';
 
 const root = new URL('./WebGIS_Project/', import.meta.url);
 const types = {
@@ -24,6 +25,7 @@ createServer(async (request, response) => {
   try {
     if (path === '/api/v1/goa/latest') return await goaLatest(request, response);
     if (path === '/api/v1/india/latest') return await indiaLatest(request, response);
+    if (path === '/api/v1/assistant') return await assistantHandler(request, response);
 
     const file = path === '/' ? 'index.html' : path.slice(1);
     if (!/^(index\.html|[\w-]+\.(js|css|svg|png|ico)|data\/[\w-]+\.(geojson|json))$/.test(file)) {

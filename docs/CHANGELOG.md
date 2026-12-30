@@ -2,6 +2,13 @@
 
 All notable changes and audit milestones are recorded here.
 
+## [4.2.2] — 2026-12-30 (AquaBot Grounded AI Assistant)
+
+### Added
+- **AquaBot AI Assistant** ([assistant.js](file:///E:/APP/SIH_2025/WebGIS_Project/assistant.js)): Grounded instant Q&A over all `4,793` CGWB wells, 27 states/UTs, 443 districts, drought screening, deepest/shallowest rankings, comparisons, outliers, freshness, and GEC-2015 methodology — with quick-prompt chips, inline map/drought/3D actions, and a one-tap `✦ Ask AI` button inside `#mw-detail`.
+- **Optional Serverless Gemini Endpoint** ([api/v1/assistant.mjs](file:///E:/APP/SIH_2025/api/v1/assistant.mjs)): Uses `GEMINI_API_KEY` if set on Vercel (grounded with real CGWB JSON context); cleanly returns `{ mode: "local" }` when unconfigured so the bot works instantly with zero keys.
+- Updated [preview.mjs](file:///E:/APP/SIH_2025/preview.mjs), [vercel.json](file:///E:/APP/SIH_2025/vercel.json), [.gitignore](file:///E:/APP/SIH_2025/.gitignore), and [tests/validate.mjs](file:///E:/APP/SIH_2025/tests/validate.mjs) (**23/23 passing**).
+
 ## [4.2.1] — 2026-12-30 (Well Bubble Fix, 3D Depth, Drought Monitor & Profile)
 
 ### Fixed

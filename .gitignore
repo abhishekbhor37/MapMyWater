@@ -17,6 +17,7 @@
 !/api/v1/goa/latest.mjs
 !/api/v1/india/
 !/api/v1/india/latest.mjs
+!/api/v1/assistant.mjs
 !/functions/
 /functions/*
 !/functions/telemetry.mjs
@@ -36,6 +37,7 @@
 !/WebGIS_Project/features-3d.js
 !/WebGIS_Project/drought.js
 !/WebGIS_Project/profile.js
+!/WebGIS_Project/assistant.js
 !/WebGIS_Project/data/
 /WebGIS_Project/data/*
 !/WebGIS_Project/data/*_web.geojson

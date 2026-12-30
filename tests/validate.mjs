@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import indiaHandler from '../api/v1/india/latest.mjs';
+import assistantHandler from '../api/v1/assistant.mjs';
 import { latest as goaHandler } from '../functions/telemetry.mjs';
 
 let passed = 0;
@@ -17,6 +18,7 @@ for (const file of [
   'collect-india.mjs',
   'api/v1/goa/latest.mjs',
   'api/v1/india/latest.mjs',
+  'api/v1/assistant.mjs',
   'functions/telemetry.mjs',
   'WebGIS_Project/districts.js',
   'WebGIS_Project/dwlr-readings.js',
@@ -24,6 +26,7 @@ for (const file of [
   'WebGIS_Project/features-3d.js',
   'WebGIS_Project/drought.js',
   'WebGIS_Project/profile.js',
+  'WebGIS_Project/assistant.js',
 ]) {
   await test(`syntax: ${file}`, () => {
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
@@ -90,7 +93,7 @@ await test('webgis: MapLibre v4 Promise cluster click, top-level zoom expr & dee
 
 await test('security: no hardcoded secrets in active source files', () => {
   const re = /(AIza[0-9A-Za-z_-]{35}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}|AKIA[0-9A-Z]{16}|PRIVATE KEY)/;
-  for (const f of ['preview.mjs', 'collect-india.mjs', 'api/v1/india/latest.mjs', 'functions/telemetry.mjs', 'WebGIS_Project/index.html', 'WebGIS_Project/dwlr-readings.js', 'WebGIS_Project/insights.js', 'WebGIS_Project/features-3d.js', 'WebGIS_Project/drought.js', 'WebGIS_Project/profile.js']) {
+  for (const f of ['preview.mjs', 'collect-india.mjs', 'api/v1/india/latest.mjs', 'api/v1/assistant.mjs', 'functions/telemetry.mjs', 'WebGIS_Project/index.html', 'WebGIS_Project/dwlr-readings.js', 'WebGIS_Project/insights.js', 'WebGIS_Project/features-3d.js', 'WebGIS_Project/drought.js', 'WebGIS_Project/profile.js', 'WebGIS_Project/assistant.js']) {
     const content = fs.readFileSync(f, 'utf8');
     assert.ok(!re.test(content), `Potential secret pattern in ${f}`);
   }
@@ -160,6 +163,20 @@ await test('api: /api/v1/goa/latest returns >= 30 stations live (or fallback)', 
   assert.equal(headers['Access-Control-Allow-Origin'], '*');
   const body = JSON.parse(raw);
   assert.ok(body.stations.length >= 30, `Expected >= 30 Goa wells, got ${body.stations.length}`);
+});
+
+await test('api: /api/v1/assistant returns local mode cleanly without API key', async () => {
+  let code;
+  const headers = {};
+  let body;
+  const res = {
+    setHeader: (k, v) => { headers[k] = v; },
+    status: (s) => { code = s; return { end: () => {}, json: (d) => { body = d; } }; },
+  };
+  await assistantHandler({ method: 'POST', body: { question: 'Maharashtra drought' } }, res);
+  assert.equal(code, 200);
+  assert.equal(headers['Access-Control-Allow-Origin'], '*');
+  assert.equal(body.mode, 'local');
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);
