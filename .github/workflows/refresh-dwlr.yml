@@ -1,0 +1,58 @@
+name: Refresh CGWB DWLR Readings
+
+on:
+  schedule:
+    # Runs daily at 02:30 UTC (08:00 AM IST)
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Collection mode (fast = last 5 IST days, full = complete scan)'
+        required: false
+        default: 'fast'
+        type: choice
+        options:
+          - fast
+          - full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dwlr-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Collect latest DWLR readings from NWDP
+        env:
+          REFRESH_MODE: ${{ inputs.mode || 'fast' }}
+        run: node collect-india.mjs --mode=${REFRESH_MODE} --days=5 --concurrency=3
+
+      - name: Validate snapshot integrity and API handlers
+        run: node tests/validate.mjs
+
+      - name: Commit updated readings if changed
+        run: |
+          if git diff --quiet WebGIS_Project/data/national-wells.json WebGIS_Project/data/dwlr-latest.json functions/fallback.json; then
+            echo "No new station observations; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f WebGIS_Project/data/national-wells.json WebGIS_Project/data/national-well-report.json WebGIS_Project/data/dwlr-latest.json functions/fallback.json
+          STAMP=$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M IST')
+          COUNT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('WebGIS_Project/data/national-wells.json','utf8')).stations.length)")
+          git commit -m "chore(data): refresh ${COUNT} DWLR readings (${STAMP})"
+          git push

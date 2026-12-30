@@ -304,7 +304,7 @@
       </div>
       <div class="control-row">
         <input type="radio" name="basemap" id="bm_toner">
-        <label for="bm_toner">Stamen Toner</label>
+        <label for="bm_toner">Light Map (Esri Light Gray)</label>
       </div>
     </div>
   </div>
@@ -358,7 +358,7 @@
   <select id="dwlr-station" disabled><option>Loading wells…</option></select>
   <div id="dwlr-reading" role="status"></div>
 </section>
-<script src="dwlr-readings.js"></script>
+<script src="dwlr-readings.js?v=4.1.1"></script>
 
 <script>
   async function startMap() {
@@ -407,8 +407,9 @@
         },
         'stamen-toner': {
           type: 'raster',
-          tiles: ['https://stamen-tiles.a.ssl.fastly.net/toner/{z}/{x}/{y}.png'],
-          tileSize: 256
+          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
+          tileSize: 256,
+          attribution: 'Tiles © Esri — Esri, DeLorme, NAVTEQ'
         }
       },
       layers: [
@@ -472,10 +473,16 @@
         const feature = e.features[0];
         // Ensure feature properties exist before accessing them
         if (feature && feature.properties) {
-          const name = feature.properties.State || 'N/A';
+          const name = String(feature.properties.State || 'N/A');
+          const box = document.createElement('div');
+          const h3 = document.createElement('h3');
+          h3.textContent = name;
+          const p = document.createElement('p');
+          p.textContent = 'State Boundary';
+          box.append(h3, p);
           new maplibregl.Popup()
             .setLngLat(e.lngLat)
-            .setHTML(`<h3>${name}</h3><p>State Boundary</p>`)
+            .setDOMContent(box)
             .addTo(map);
         }
       });
@@ -499,10 +506,16 @@
       map.on('click', 'districtBoundary', (e) => {
         const feature = e.features[0];
         if (feature && feature.properties) {
-          const name = feature.properties.District || 'N/A';
+          const name = String(feature.properties.District || 'N/A');
+          const box = document.createElement('div');
+          const h3 = document.createElement('h3');
+          h3.textContent = name;
+          const p = document.createElement('p');
+          p.textContent = 'District Boundary';
+          box.append(h3, p);
           new maplibregl.Popup()
             .setLngLat(e.lngLat)
-            .setHTML(`<h3>${name}</h3><p>District Boundary</p>`)
+            .setDOMContent(box)
             .addTo(map);
         }
       });
@@ -637,6 +650,6 @@
 </script>
 
 <style>@media(max-width:1120px){#mw-summary,#mw-detail{bottom:82px!important;max-height:50vh;overflow:auto}}@media(max-width:560px){#mw-summary{max-height:33vh}}</style>
-<script src="insights.js?v=4.1.0" defer></script>
+<script src="insights.js?v=4.1.1" defer></script>
 </body>
 </html>

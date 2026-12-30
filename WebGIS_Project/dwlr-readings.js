@@ -433,10 +433,15 @@ function showStation(s, nearby = [s]) {
 
   el("mw-metadata").replaceChildren();
 
-  row("Data status",freshness(s));
+  const isOutlier = s.quality === "outlier_extreme" || Math.abs(s.latest.levelMeters) > 200;
+  row("Data status",freshness(s) + (isOutlier ? " · Flagged outlier" : ""));
   row("Agency",s.agency || "Unavailable");
   row("State",s.state);
   row("District",s.district);
+  if (s.block) row("Block",s.block);
+  if (s.tehsil) row("Tehsil",s.tehsil);
+  if (Number.isFinite(s.rlMsl)) row("RL (MSL)",s.rlMsl + " m");
+  if (isOutlier) row("Quality check","Extreme value (>200 m) — verify sensor");
   row("Latitude",s.latitude.toFixed(5) + "° N");
   row("Longitude",s.longitude.toFixed(5) + "° E");
 
@@ -570,7 +575,8 @@ function geojson() {
       },
       properties:{
         id:s.id,
-        status:freshness(s)
+        status:freshness(s),
+        outlier:(s.quality==="outlier_extreme"||Math.abs(s.latest.levelMeters)>200)?1:0
       }
     }))
   };
@@ -586,13 +592,46 @@ function drawWells() {
 
   map.addSource("mw-wells",{
     type:"geojson",
-    data:geojson()
+    data:geojson(),
+    cluster:true,
+    clusterMaxZoom:9,
+    clusterRadius:42
+  });
+
+  map.addLayer({
+    id:"mw-clusters",
+    type:"circle",
+    source:"mw-wells",
+    filter:["has","point_count"],
+    paint:{
+      "circle-color":["step",["get","point_count"],"#0ea5a4",25,"#0284c7",100,"#0f4c81"],
+      "circle-radius":["step",["get","point_count"],15,25,20,100,26],
+      "circle-opacity":0.92,
+      "circle-stroke-width":2.5,
+      "circle-stroke-color":"#ffffff"
+    }
+  });
+
+  map.addLayer({
+    id:"mw-cluster-count",
+    type:"symbol",
+    source:"mw-wells",
+    filter:["has","point_count"],
+    layout:{
+      "text-field":["get","point_count_abbreviated"],
+      "text-size":12,
+      "text-allow-overlap":true
+    },
+    paint:{
+      "text-color":"#ffffff"
+    }
   });
 
   map.addLayer({
     id:"mw-dots",
     type:"circle",
     source:"mw-wells",
+    filter:["!",["has","point_count"]],
     paint:{
       "circle-radius":[
         "interpolate",["linear"],["zoom"],
@@ -609,10 +648,10 @@ function drawWells() {
         "#94a3b8"
       ],
       "circle-opacity":0.94,
-      "circle-stroke-color":"#ffffff",
+      "circle-stroke-color":["case",["==",["get","outlier"],1],"#dc2626","#ffffff"],
       "circle-stroke-width":[
-        "interpolate",["linear"],["zoom"],
-        3,0.5,10,1.5
+        "case",["==",["get","outlier"],1],2.4,
+        ["interpolate",["linear"],["zoom"],3,0.7,10,1.5]
       ]
     }
   });
@@ -621,7 +660,7 @@ function drawWells() {
     id:"mw-selected",
     type:"circle",
     source:"mw-wells",
-    filter:["==",["get","id"],selected?.id || ""],
+    filter:["all",["!",["has","point_count"]],["==",["get","id"],selected?.id || ""]],
     paint:{
       "circle-radius":11,
       "circle-color":"#0284c7",
@@ -659,22 +698,30 @@ function drawWells() {
       showStation(nearby[0],nearby);
   });
 
+  map.on("click","mw-clusters",e => {
+    const features = map.queryRenderedFeatures(e.point,{layers:["mw-clusters"]});
+    const clusterId = features[0]?.properties?.cluster_id;
+    if (clusterId == null) return;
+    map.getSource("mw-wells").getClusterExpansionZoom(clusterId,(err,zoom) => {
+      if (err) return;
+      map.easeTo({center:features[0].geometry.coordinates,zoom});
+    });
+  });
+
+  map.on("mouseenter","mw-clusters",() => {
+    map.getCanvas().style.cursor = "pointer";
+  });
+
+  map.on("mouseleave","mw-clusters",() => {
+    map.getCanvas().style.cursor = "";
+  });
+
   map.on("mouseenter","mw-dots",() => {
     map.getCanvas().style.cursor = "pointer";
   });
 
   map.on("mouseleave","mw-dots",() => {
     map.getCanvas().style.cursor = "";
-  });
-
-  map.on("idle",() => {
-    const layers = map.getStyle().layers;
-    const last = layers[layers.length-1];
-
-    if (last?.id !== "mw-selected") {
-      map.moveLayer("mw-dots");
-      map.moveLayer("mw-selected");
-    }
   });
 }
 
@@ -701,64 +748,78 @@ window.installNationalWells = instance => {
   },0);
 };
 
-async function load() {
-  for (const path of [
-    "/api/v1/india/latest",
-    "/data/national-wells.json"
-  ]) {
-    try {
-      const response = await fetch(path);
-
-      if (!response.ok) continue;
-
-      const data = await response.json();
-
-      if (!Array.isArray(data.stations)) continue;
-
-      const valid = data.stations.filter(s =>
-        s.id &&
-        Number.isFinite(s.latitude) &&
-        Number.isFinite(s.longitude) &&
-        Number.isFinite(s.latest?.levelMeters) &&
-        Number.isFinite(Date.parse(s.latest.observedAt))
-      );
-
-      if (!valid.length) continue;
-
-      stationIndex.clear();
-
-      valid.forEach(s => stationIndex.set(s.id,s));
-
-      stations = [...stationIndex.values()];
-
-      const states = new Set(stations.map(s => s.state));
-      const districts = new Set(
-        stations.map(s => s.state + "|" + s.district)
-      );
-
-      el("mw-count").textContent =
-        stations.length.toLocaleString("en-IN") + " wells";
-
-      el("mw-coverage").textContent =
-        `${states.size} states / UTs · ${districts.size} districts`;
-
-      el("mw-generated").textContent =
-        (data.complete === false ? "Partial coverage · " : "") +
-        (data.importedAt
-          ? "Updated " +
-            format.format(new Date(data.importedAt)) + " IST"
-          : "NWDP observations");
-
-      drawWells();
-
-      if (selected && stationIndex.has(selected.id))
-        showStation(stationIndex.get(selected.id));
-
-      return;
-
-    } catch (error) {
-      console.warn("Well data unavailable",error);
+async function fetchShared(force = false) {
+  if (!force && window.__mwDataPromise) return window.__mwDataPromise;
+  const task = (async () => {
+    for (const path of ["/api/v1/india/latest","/data/national-wells.json"]) {
+      try {
+        const response = await fetch(path);
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (!Array.isArray(data.stations) || !data.stations.length) continue;
+        return { ...data, __endpoint: path };
+      } catch (error) {
+        console.warn("Well data unavailable",path,error);
+      }
     }
+    return null;
+  })();
+  window.__mwDataPromise = task;
+  return task;
+}
+window.__mwGetData = fetchShared;
+
+async function load(force = false) {
+  try {
+    const data = await fetchShared(force);
+    if (!data) throw new Error("All endpoints unavailable");
+
+    const valid = data.stations.filter(s =>
+      s.id &&
+      Number.isFinite(s.latitude) &&
+      Number.isFinite(s.longitude) &&
+      Number.isFinite(s.latest?.levelMeters) &&
+      Number.isFinite(Date.parse(s.latest.observedAt))
+    );
+
+    if (!valid.length) throw new Error("No valid station records");
+
+    stationIndex.clear();
+
+    valid.forEach(s => stationIndex.set(s.id,s));
+
+    stations = [...stationIndex.values()];
+
+    const states = new Set(stations.map(s => s.state));
+    const districts = new Set(
+      stations.map(s => s.state + "|" + s.district)
+    );
+    const outliers = stations.filter(s => s.quality === "outlier_extreme" || Math.abs(s.latest.levelMeters) > 200).length;
+    const viaLabel = data.__endpoint === "/api/v1/india/latest" ? "API" : "Snapshot";
+
+    el("mw-count").textContent =
+      stations.length.toLocaleString("en-IN") + " wells";
+
+    el("mw-coverage").textContent =
+      `${states.size} states / UTs · ${districts.size} districts` + (outliers ? ` · ${outliers} flagged` : "");
+
+    el("mw-generated").textContent =
+      viaLabel + " · " +
+      (data.complete === false ? "Partial · " : "") +
+      (data.stale ? "Cached · " : "") +
+      (data.importedAt
+        ? "Updated " +
+          format.format(new Date(data.importedAt)) + " IST"
+        : "NWDP observations");
+
+    drawWells();
+
+    if (selected && stationIndex.has(selected.id))
+      showStation(stationIndex.get(selected.id));
+
+    return;
+  } catch (error) {
+    console.warn("Well data unavailable",error);
   }
 
   el("mw-count").textContent =
@@ -768,7 +829,7 @@ async function load() {
     "Unable to refresh groundwater observations.";
 }
 
-load();
-setInterval(load,15*60*1000);
+load(false);
+setInterval(() => load(true),15*60*1000);
 
 })();

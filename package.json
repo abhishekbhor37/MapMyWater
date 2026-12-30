@@ -1,0 +1,17 @@
+{
+  "name": "mapmywater",
+  "version": "4.1.1",
+  "private": true,
+  "type": "module",
+  "description": "National Groundwater Monitoring and Decision Support Platform (CGWB DWLR / NWDP)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node preview.mjs",
+    "collect": "node collect-india.mjs --mode=fast --days=5 --concurrency=3",
+    "collect:full": "node collect-india.mjs --mode=full --concurrency=2",
+    "check:glass": "node install-glass.cjs --check",
+    "test": "node tests/validate.mjs"
+  }
+}

@@ -130,7 +130,8 @@ function render(){
  const {n,median,counts,bins}=stats(filtered,Date.now())
  const districtCount=new Set(filtered.map(s=>s.state+'|'+s.district)).size
  $('scope').textContent=`${fmt(n)} station${n===1?'':'s'} in view · ${districtCount} district${districtCount===1?'':'s'}`
- $('metrics').innerHTML=cards([['Station IDs',fmt(n)],['Median level',n?fmt(median)+' m':'—'],['Within 12 h',fmt(counts[0])],['Older than 48 h',fmt(counts[2])]])
+ const flaggedN=filtered.filter(s=>s.quality==='outlier_extreme'||Math.abs(s.latest.levelMeters)>200).length
+ $('metrics').innerHTML=cards([['Station IDs',fmt(n)],['Median level',n?fmt(median)+' m':'—'],['Within 12 h',fmt(counts[0])],['Older than 48 h',fmt(counts[2])],['Flagged (>200 m)',fmt(flaggedN)]])
  $('levels').innerHTML=bars(['Below −20','−20 to −10','−10 to −5','−5 to 0','Zero','Above 0'],bins)
  $('ages').innerHTML=bars(['Up to 12 h','12–48 h','Over 48 h','Unknown'],counts)
  page=0;table()
@@ -139,7 +140,8 @@ function table(){
  $('rows').replaceChildren()
  for(const s of filtered.slice(page*8,page*8+8)){
  const tr=$('rows').insertRow(),b=document.createElement('button');b.textContent=s.name;b.onclick=()=>{choose(s);$('chosen').scrollIntoView({block:'center'})};tr.insertCell().append(b)
- for(const v of [s.district,s.state,fmt(s.latest.levelMeters),date(s.latest.observedAt)])tr.insertCell().textContent=v
+ const isFlag=s.quality==='outlier_extreme'||Math.abs(s.latest.levelMeters)>200
+ for(const v of [s.district,s.state,fmt(s.latest.levelMeters)+(isFlag?' ⚠':''),date(s.latest.observedAt)])tr.insertCell().textContent=v
  }
  $('page').textContent=filtered.length?`${page+1} / ${Math.ceil(filtered.length/8)}`:'No matching stations'
  $('prev').disabled=!page;$('next').disabled=(page+1)*8>=filtered.length
@@ -149,14 +151,14 @@ $('state').onchange=()=>{districts();render()};$('district').onchange=$('query')
 $('reset').onclick=()=>{$('state').value=$('query').value='';districts();render()}
 $('download').onclick=()=>{
  const quote=v=>'"'+String(v).replace(/"/g,'""').replace(/^[\s]*[=+@-]/,m=>typeof v==='number'?m:"'"+m)+'"'
- const lines=filtered.map(s=>[s.id,s.name,s.district,s.state,s.latitude,s.longitude,s.latest.observedAt,s.latest.levelMeters].map(quote).join(','))
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['id,name,district,state,latitude,longitude,observedAt,levelMeters\n'+lines.join('\n')],{type:'text/csv'}));a.download='MapMyWater-stations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ const lines=filtered.map(s=>[s.id,s.name,s.district,s.state,s.latitude,s.longitude,s.latest.observedAt,s.latest.levelMeters,s.quality||(Math.abs(s.latest.levelMeters)>200?'outlier_extreme':'ok')].map(quote).join(','))
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['id,name,district,state,latitude,longitude,observedAt,levelMeters,quality\n'+lines.join('\n')],{type:'text/csv'}));a.download='MapMyWater-stations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function assessment(){
 const groups=[["Assessment area and rainfall",["area","Assessment area (km²)",1,0.000001],["sy","Specific yield (%)",5,0.001,100],["rain","Annual rainfall (mm)",1000],["threshold","Annual threshold (mm)",100],["factor","Rainfall infiltration (%)",12,0,100],["loss","Natural discharge (%)",10,0,100],["share","90-day share of non-return recharge (%)",25,0,100],["wtf","Normalised annual WTF estimate (m³)",0]],["Other recharge · annual",["canalArea","Wetted canal area (m²)",0],["seep","Seepage (mm/day)",0],["days","Canal days",0,0,365],["pond","Average pond area (ha)",0],["wet","Pond days",0,0,365],["rate","Pond recharge (mm/day)",1.4],["storage","Conservation storage (m³)",0],["struct","Storage recharge (%)",40,0,100],["surface","Surface irrigation applied (m³)",0],["srf","Surface return (%)",0,0,100],["gwr","Groundwater return (%)",10,0,100],["stream","Stream recharge (m³)",0]],["Groundwater demand",["pump","Base irrigation pumping (m³/day)",150],["ha","Additional irrigated area (ha)",2],["need","Net crop need (mm/year)",400],["eff","Current efficiency (%)",60,0.01,100],["people","People served",250],["lpcd","Groundwater (L/person/day)",70],["ind","Industrial withdrawal (m³/day)",10],["animals","Livestock count",0],["animalRate","L/head/day",0],["reserve","Future domestic allocation (m³/year, 0 uses current)",0]],["Policy and climate changes",["change","Pumping change (%)",-10,-100,500],["climate","Rainfall change (%)",0,-100,500],["effNew","Proposed efficiency (%)",75,0.01,100],["cropSave","Crop shift savings (%)",0,0,100],["reuse","Industrial reuse (%)",0,0,100],["growth","Population growth (%)",0,-100,500],["mar","Additional managed recharge (m³/year)",0],["harvest","Harvest potential (m³/year)",0],["adopt","Harvest adoption (%)",0,0,100],["target","Target stage (%)",70,0,100]]]
 const fields=groups.flatMap(x=>x.slice(1))
 const roleNames=['Government officials','Planners','Researchers','Industries','Farmers']
-$('dss').innerHTML=`<p>Define an assessment area below. Map filters provide context only. All starting values are examples, independent of the selected well.</p>
+$('dss').innerHTML=`<p>Define an assessment area below. Map filters provide context only. All starting values are illustrative examples, independent of the selected well. Uses CGWB GEC-2015 stage-of-extraction categories (Safe ≤70%, Semi-critical 70–90%, Critical 90–100%, Over-exploited &gt;100%). A falling water-level trend alone does not establish an official extraction category.</p>
 <div class="row"><label>Workspace<select id="role">${roleNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}</select></label><button id="resetModel">Reset example</button><button id="report">Print / PDF</button></div>
 <div class="grid"><div id="form">${groups.map(([title,...items],i)=>`<section><details ${i===0||i===3?'open':''}><summary>${title}</summary><div class="inputs">${items.map(([id,k,d,min=0,max])=>`<label>${k}<input type="number" min="${min}" ${max!=null?'max="'+max+'"':''} step="any" id="x${id}" value="${d}" required></label>`).join('')}</div>${i===0?'<label><input style="display:inline;width:auto" type="checkbox" id="useWtf"> Compare with normalised water table fluctuation (WTF) estimate</label>':''}${i===2?'<p>Enter only groundwater demand. Exclude the extra crop area from base pumping to avoid double counting.</p>':''}</details></section>`).join('')}</div><div id="out"></div></div>`
 const docs=document.createElement('details')
@@ -372,7 +374,7 @@ tools.innerHTML=`<div class="water-net"><span>Monitoring network</span><strong i
 <h3>Workspace</h3><div class="water-tabs">${['Explore','Analytics','Decisions'].map((t,i)=>`<button data-view="${i}">${t}</button>`).join('')}</div><h3>Map layers</h3>`
 panel.querySelector('.sidebar-header').after(tools)
 const foot=doc.createElement('footer')
-foot.innerHTML=`<h3>Project</h3><a href="https://nwdp.nwic.gov.in/dataset/ground-water-level-telemetry-daily-cgwb-as-assam" target="_blank" rel="noopener noreferrer">National Water Data Portal <span>↗</span></a><a href="https://groundwater-dashboard-map-my-water.streamlit.app/R_DSS" target="_blank" rel="noopener noreferrer">Original Streamlit DSS <span>↗</span></a><a id="mw-contact" href="https://github.com/abhishekbhor37/MapMyWater" target="_blank" rel="noopener noreferrer">Contact · Project on GitHub <span>↗</span></a><p>Made with <span aria-label="love" role="img" style="color:#ec5479">♥</span> for India’s groundwater</p><small>© ${new Date().getFullYear()} MapMyWater · Version 4.1.0</small><small>Data courtesy of NWDP and reporting agencies.</small>`
+foot.innerHTML=`<h3>Project</h3><a href="https://nwdp.nwic.gov.in/dataset/ground-water-level-telemetry-daily-cgwb-as-assam" target="_blank" rel="noopener noreferrer">National Water Data Portal <span>↗</span></a><a href="https://groundwater-dashboard-map-my-water.streamlit.app/R_DSS" target="_blank" rel="noopener noreferrer">Original Streamlit DSS <span>↗</span></a><a id="mw-contact" href="https://github.com/abhishekbhor37/MapMyWater" target="_blank" rel="noopener noreferrer">Contact · Project on GitHub <span>↗</span></a><p>Made with <span aria-label="love" role="img" style="color:#ec5479">♥</span> for India’s groundwater</p><small>© ${new Date().getFullYear()} MapMyWater · Version 4.1.1</small><small>Data courtesy of NWDP and reporting agencies.</small>`
 panel.append(foot)
 const legend=panel.querySelectorAll('.accordion-content')
 if(legend[1])legend[1].querySelector('label').textContent='India boundary · always visible'
@@ -480,16 +482,19 @@ assessment();tab(0);mobile();studio()
 let prior
 window.addEventListener('mw-station',event=>{prior=event.detail;if(prior?.latest){choose(prior);$('state').value=prior.state;districts();$('district').value=prior.district;$('query').value='';render()}})
 ;(async()=>{
- for(const url of ['/api/v1/india/latest','/data/national-wells.json']){
  try{
- const r=await fetch(url);if(!r.ok)continue
- const d=await r.json();if(!d.stations?.length)continue
+ const loader=window.__mwGetData||(async()=>{for(const url of ['/api/v1/india/latest','/data/national-wells.json']){try{const r=await fetch(url);if(!r.ok)continue;const d=await r.json();if(d.stations?.length)return {...d,__endpoint:url}}catch{}}return null})
+ const d=await loader()
+ if(d?.stations?.length){
  all=d.stations.filter(s=>s.name&&Number.isFinite(s.latest?.levelMeters)).sort((a,b)=>Date.parse(b.latest.observedAt)-Date.parse(a.latest.observedAt))
- if(!all.length)continue
- $('notice').textContent='NWDP · '+(d.complete===false?'Partial coverage · ':'')+'Imported '+date(d.importedAt)+' IST'
+ if(all.length){
+ const flagged=all.filter(s=>s.quality==='outlier_extreme'||Math.abs(s.latest.levelMeters)>200).length
+ const origin=d.__endpoint==='/api/v1/india/latest'?'Live API':'Static snapshot'
+ $('notice').textContent='NWDP ('+origin+') · '+(d.complete===false?'Partial coverage · ':'')+(d.stale?'Cached · ':'')+(flagged?flagged+' extreme '+(flagged===1?'value':'values')+' flagged (>200 m) · ':'')+'Imported '+date(d.importedAt)+' IST · Raw signed levels preserved (block field absent in most states)'
  options('state',all.map(s=>s.state));if(prior)$('state').value=prior.state;districts();if(prior)$('district').value=prior.district;render();return
- }catch{}
  }
+ }
+ }catch{}
  $('notice').textContent='National data unavailable. The scenario calculator remains usable.'
 })()
 })()

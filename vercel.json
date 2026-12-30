@@ -7,7 +7,7 @@
       "maxDuration": 30
     },
     "api/v1/india/latest.mjs": {
-      "includeFiles": "WebGIS_Project/data/national-wells.json",
+      "includeFiles": "WebGIS_Project/data/national-well*.json",
       "maxDuration": 30
     }
   }
