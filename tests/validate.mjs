@@ -21,6 +21,9 @@ for (const file of [
   'WebGIS_Project/districts.js',
   'WebGIS_Project/dwlr-readings.js',
   'WebGIS_Project/insights.js',
+  'WebGIS_Project/features-3d.js',
+  'WebGIS_Project/drought.js',
+  'WebGIS_Project/profile.js',
 ]) {
   await test(`syntax: ${file}`, () => {
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
@@ -75,9 +78,19 @@ await test('security: index.html has no dead Stamen/watermarked CARTO URL or une
   assert.ok(html.includes('.setDOMContent('), 'Expected safe setDOMContent popup');
 });
 
+await test('webgis: MapLibre v4 Promise cluster click, top-level zoom expr & deep-zoom exact source', () => {
+  const dwlr = fs.readFileSync('WebGIS_Project/dwlr-readings.js', 'utf8');
+  const html = fs.readFileSync('WebGIS_Project/index.html', 'utf8');
+  assert.ok(dwlr.includes('await src.getClusterExpansionZoom(clusterId)'), 'Expected Promise-based getClusterExpansionZoom');
+  assert.ok(dwlr.includes('mw-wells-exact'), 'Expected unclustered exact source for deep zoom');
+  assert.ok(dwlr.includes('minzoom:9'), 'Expected exact dots visible from zoom 9 to max zoom');
+  assert.ok(!/"circle-stroke-width":\s*\[\s*"case"/.test(dwlr), 'MapLibre forbids zoom nested inside case');
+  assert.ok(html.includes('glyphs:'), 'Expected MapLibre style glyphs property for cluster counts');
+});
+
 await test('security: no hardcoded secrets in active source files', () => {
   const re = /(AIza[0-9A-Za-z_-]{35}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}|AKIA[0-9A-Z]{16}|PRIVATE KEY)/;
-  for (const f of ['preview.mjs', 'collect-india.mjs', 'api/v1/india/latest.mjs', 'functions/telemetry.mjs', 'WebGIS_Project/index.html', 'WebGIS_Project/dwlr-readings.js', 'WebGIS_Project/insights.js']) {
+  for (const f of ['preview.mjs', 'collect-india.mjs', 'api/v1/india/latest.mjs', 'functions/telemetry.mjs', 'WebGIS_Project/index.html', 'WebGIS_Project/dwlr-readings.js', 'WebGIS_Project/insights.js', 'WebGIS_Project/features-3d.js', 'WebGIS_Project/drought.js', 'WebGIS_Project/profile.js']) {
     const content = fs.readFileSync(f, 'utf8');
     assert.ok(!re.test(content), `Potential secret pattern in ${f}`);
   }

@@ -476,6 +476,7 @@ function showStation(s, nearby = [s]) {
       "==",["get","id"],s.id
     ]);
   }
+  window.dispatchEvent(new CustomEvent("mw-station-selected",{detail:s}));
 
   el("mw-copy").textContent = "Copy coordinates";
 }
@@ -582,31 +583,79 @@ function geojson() {
   };
 }
 
+function raiseWellLayers() {
+  if (!map) return;
+  for (const id of ["mw-depth-3d","mw-clusters","mw-cluster-count","mw-dots-low","mw-dots","mw-selected"]) {
+    if (map.getLayer(id)) {
+      try { map.moveLayer(id); } catch {}
+    }
+  }
+}
+window.mwRaiseWellLayers = raiseWellLayers;
+window.__mwGetMap = () => map;
+window.__mwGetStations = () => stations;
+
 function drawWells() {
   if (!map || !stations.length) return;
 
+  const data = geojson();
+
   if (map.getSource("mw-wells")) {
-    map.getSource("mw-wells").setData(geojson());
+    map.getSource("mw-wells").setData(data);
+    map.getSource("mw-wells-exact")?.setData(data);
     return;
   }
 
+  // Clustered source for national/regional view (zoom < 9)
   map.addSource("mw-wells",{
     type:"geojson",
-    data:geojson(),
+    data,
     cluster:true,
-    clusterMaxZoom:9,
+    clusterMaxZoom:8,
     clusterRadius:42
   });
+
+  // Unclustered source for exact station rendering at EVERY zoom level (never disappears on deep zoom)
+  map.addSource("mw-wells-exact",{
+    type:"geojson",
+    data
+  });
+
+  const dotPaint = {
+    "circle-radius":[
+      "interpolate",["linear"],["zoom"],
+      3,3.5,
+      6,5,
+      9,6.5,
+      12,8.5,
+      15,10.5,
+      19,12
+    ],
+    "circle-color":[
+      "match",["get","status"],
+      "Recent","#16a34a",
+      "Delayed","#f59e0b",
+      "#94a3b8"
+    ],
+    "circle-opacity":0.95,
+    "circle-stroke-color":["case",["==",["get","outlier"],1],"#dc2626","#ffffff"],
+    "circle-stroke-width":[
+      "interpolate",["linear"],["zoom"],
+      3,["case",["==",["get","outlier"],1],2.6,1],
+      10,["case",["==",["get","outlier"],1],3,2]
+    ]
+  };
 
   map.addLayer({
     id:"mw-clusters",
     type:"circle",
     source:"mw-wells",
+    maxzoom:9,
     filter:["has","point_count"],
     paint:{
       "circle-color":["step",["get","point_count"],"#0ea5a4",25,"#0284c7",100,"#0f4c81"],
-      "circle-radius":["step",["get","point_count"],15,25,20,100,26],
-      "circle-opacity":0.92,
+      "circle-radius":["step",["get","point_count"],16,25,21,100,27],
+      "circle-opacity":0.93,
       "circle-stroke-width":2.5,
       "circle-stroke-color":"#ffffff"
     }
@@ -616,113 +665,142 @@ function drawWells() {
     id:"mw-cluster-count",
     type:"symbol",
     source:"mw-wells",
+    maxzoom:9,
     filter:["has","point_count"],
     layout:{
       "text-field":["get","point_count_abbreviated"],
+      "text-font":["Open Sans Semibold"],
       "text-size":12,
-      "text-allow-overlap":true
+      "text-allow-overlap":true,
+      "text-ignore-placement":true
     },
     paint:{
       "text-color":"#ffffff"
     }
   });
 
+  // Unclustered singletons visible while zoomed out (zoom < 9)
+  map.addLayer({
+    id:"mw-dots-low",
+    type:"circle",
+    source:"mw-wells",
+    maxzoom:9,
+    filter:["!",["has","point_count"]],
+    paint:dotPaint
+  });
+
+  // Exact unclustered stations ALWAYS visible when zoomed in (zoom 9 to 22+)
   map.addLayer({
     id:"mw-dots",
     type:"circle",
-    source:"mw-wells",
-    filter:["!",["has","point_count"]],
-    paint:{
-      "circle-radius":[
-        "interpolate",["linear"],["zoom"],
-        3,2.2,
-        5,3.4,
-        8,5,
-        12,7,
-        16,9
-      ],
-      "circle-color":[
-        "match",["get","status"],
-        "Recent","#16a34a",
-        "Delayed","#f59e0b",
-        "#94a3b8"
-      ],
-      "circle-opacity":0.94,
-      "circle-stroke-color":["case",["==",["get","outlier"],1],"#dc2626","#ffffff"],
-      "circle-stroke-width":[
-        "case",["==",["get","outlier"],1],2.4,
-        ["interpolate",["linear"],["zoom"],3,0.7,10,1.5]
-      ]
-    }
+    source:"mw-wells-exact",
+    minzoom:9,
+    paint:dotPaint
   });
 
+  // Selected ring ALWAYS reads from unclustered exact source at every zoom
   map.addLayer({
     id:"mw-selected",
     type:"circle",
-    source:"mw-wells",
-    filter:["all",["!",["has","point_count"]],["==",["get","id"],selected?.id || ""]],
+    source:"mw-wells-exact",
+    filter:["==",["get","id"],selected?.id || ""],
     paint:{
-      "circle-radius":11,
+      "circle-radius":[
+        "interpolate",["linear"],["zoom"],
+        3,9,
+        9,12,
+        14,15
+      ],
       "circle-color":"#0284c7",
       "circle-stroke-width":3,
       "circle-stroke-color":"#ffffff"
     }
   });
 
-  map.on("click",e => {
-    const radius = 7;
+  map.on("click", async e => {
+    const dotLayers = ["mw-dots","mw-dots-low"].filter(id => map.getLayer(id));
+    const hitRadius = 12;
 
-    const features = map.queryRenderedFeatures([
-      [e.point.x-radius,e.point.y-radius],
-      [e.point.x+radius,e.point.y+radius]
-    ],{
-      layers:["mw-dots"]
-    });
+    if (dotLayers.length) {
+      const dotFeatures = map.queryRenderedFeatures([
+        [e.point.x - hitRadius, e.point.y - hitRadius],
+        [e.point.x + hitRadius, e.point.y + hitRadius]
+      ], { layers: dotLayers });
 
-    if (!features.length) return;
+      if (dotFeatures.length) {
+        const ids = [...new Set(dotFeatures.map(f => f.properties.id))];
+        const nearby = ids.map(id => stationIndex.get(id))
+          .filter(Boolean)
+          .sort((a,b) => {
+            const p = map.project([a.longitude,a.latitude]);
+            const q = map.project([b.longitude,b.latitude]);
+            return p.dist(e.point) - q.dist(e.point);
+          });
+        if (nearby.length) {
+          showStation(nearby[0], nearby);
+          return;
+        }
+      }
+    }
 
-    const ids = [...new Set(
-      features.map(f => f.properties.id)
-    )];
+    // Cluster click handling using MapLibre GL JS v4 Promise API (NOT v3 callback!)
+    const clusterLayers = ["mw-clusters","mw-cluster-count"].filter(id => map.getLayer(id));
+    if (clusterLayers.length) {
+      const clusterFeatures = map.queryRenderedFeatures([
+        [e.point.x - 10, e.point.y - 10],
+        [e.point.x + 10, e.point.y + 10]
+      ], { layers: clusterLayers });
 
-    const nearby = ids.map(id => stationIndex.get(id))
-      .filter(Boolean)
-      .sort((a,b) => {
-        const p = map.project([a.longitude,a.latitude]);
-        const q = map.project([b.longitude,b.latitude]);
+      if (clusterFeatures.length) {
+        const cluster = clusterFeatures[0];
+        const clusterId = cluster.properties?.cluster_id;
+        const src = map.getSource("mw-wells");
+        if (clusterId != null && src) {
+          try {
+            const zoom = await src.getClusterExpansionZoom(clusterId);
+            const targetZoom = Math.min(Math.max((zoom ?? 9) + 0.5, map.getZoom() + 1.5), 14);
+            map.easeTo({
+              center: cluster.geometry.coordinates,
+              zoom: targetZoom,
+              duration: document.documentElement.dataset.motion === "off" ? 0 : 450
+            });
+          } catch {
+            // Fallback: list cluster leaves directly if expansion zoom fails
+            try {
+              const leaves = await src.getClusterLeaves(clusterId, 20, 0);
+              const group = leaves.map(f => stationIndex.get(f.properties?.id)).filter(Boolean);
+              if (group.length) showStation(group[0], group);
+            } catch {}
+          }
+          return;
+        }
+      }
+    }
 
-        return p.dist(e.point)-q.dist(e.point);
-      });
-
-    if (nearby.length)
-      showStation(nearby[0],nearby);
+    // 3D column click fallback when fill-extrusion layer is active
+    if (map.getLayer("mw-depth-3d")) {
+      const cols = map.queryRenderedFeatures([
+        [e.point.x - 6, e.point.y - 6],
+        [e.point.x + 6, e.point.y + 6]
+      ], { layers: ["mw-depth-3d"] });
+      const id = cols[0]?.properties?.id;
+      if (id && stationIndex.has(id)) {
+        const s = stationIndex.get(id);
+        const same = stations.filter(x => x.latitude === s.latitude && x.longitude === s.longitude);
+        showStation(s, same.length ? same : [s]);
+      }
+    }
   });
 
-  map.on("click","mw-clusters",e => {
-    const features = map.queryRenderedFeatures(e.point,{layers:["mw-clusters"]});
-    const clusterId = features[0]?.properties?.cluster_id;
-    if (clusterId == null) return;
-    map.getSource("mw-wells").getClusterExpansionZoom(clusterId,(err,zoom) => {
-      if (err) return;
-      map.easeTo({center:features[0].geometry.coordinates,zoom});
-    });
+  map.on("mousemove", e => {
+    const layers = ["mw-dots","mw-dots-low","mw-clusters","mw-cluster-count","mw-depth-3d"]
+      .filter(id => map.getLayer(id));
+    if (!layers.length) return;
+    const hit = map.queryRenderedFeatures(e.point, { layers });
+    map.getCanvas().style.cursor = hit.length ? "pointer" : "";
   });
 
-  map.on("mouseenter","mw-clusters",() => {
-    map.getCanvas().style.cursor = "pointer";
-  });
-
-  map.on("mouseleave","mw-clusters",() => {
-    map.getCanvas().style.cursor = "";
-  });
-
-  map.on("mouseenter","mw-dots",() => {
-    map.getCanvas().style.cursor = "pointer";
-  });
-
-  map.on("mouseleave","mw-dots",() => {
-    map.getCanvas().style.cursor = "";
-  });
+  raiseWellLayers();
 }
 
 window.installNationalWells = instance => {

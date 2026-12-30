@@ -358,7 +358,7 @@
   <select id="dwlr-station" disabled><option>Loading wells…</option></select>
   <div id="dwlr-reading" role="status"></div>
 </section>
-<script src="dwlr-readings.js?v=4.1.1"></script>
+<script src="dwlr-readings.js?v=4.2.1"></script>
 
 <script>
   async function startMap() {
@@ -392,6 +392,7 @@
     container: 'map',
     style: {
       version: 8,
+      glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
       sources: {
         'esri-satellite': {
           type: 'raster',
@@ -451,7 +452,7 @@
         type: 'line',
         source: 'nationalBoundarySrc',
         paint: { 'line-color': '#ef4444', 'line-width': 3 }
-      });
+      }); window.mwRaiseWellLayers?.();
     } catch (err) {
       console.error('Error loading national boundary', err);
       alert('Could not load National Boundary data.');
@@ -467,7 +468,7 @@
         source: 'stateBoundarySrc',
         paint: { 'line-color': '#0ea5a4', 'line-width': 2 },
         layout: { visibility: 'none' } // Initially hidden
-      });
+      }); window.mwRaiseWellLayers?.();
       // Add a click listener for the state boundary layer to show a popup
       map.on('click', 'stateBoundary', (e) => {
         const feature = e.features[0];
@@ -485,7 +486,7 @@
             .setDOMContent(box)
             .addTo(map);
         }
-      });
+      }); window.mwRaiseWellLayers?.();
     } catch (err) {
       console.error('Error loading state boundary', err);
       alert('Could not load State Boundary data.');
@@ -501,7 +502,7 @@
         source: 'districtBoundarySrc',
         paint: { 'line-color': '#06b6d4', 'line-width': 1.2 },
         layout: { visibility: 'none' } // Initially hidden
-      });
+      }); window.mwRaiseWellLayers?.();
       // Add a click listener for the district boundary layer to show a popup
       map.on('click', 'districtBoundary', (e) => {
         const feature = e.features[0];
@@ -518,7 +519,7 @@
             .setDOMContent(box)
             .addTo(map);
         }
-      });
+      }); window.mwRaiseWellLayers?.();
     } catch (err) {
       console.error('Error loading district boundary', err);
       alert('Could not load District Boundary data.');
@@ -617,7 +618,7 @@
         map[document.documentElement.dataset.motion==="off"?"jumpTo":"flyTo"]({
           center: [pos.coords.longitude, pos.coords.latitude],
           zoom: 12
-        });
+        }); window.mwRaiseWellLayers?.();
       }, err => alert('Could not get location: ' + err.message));
     } else {
       alert('Geolocation not supported by this browser.');
@@ -650,6 +651,9 @@
 </script>
 
 <style>@media(max-width:1120px){#mw-summary,#mw-detail{bottom:82px!important;max-height:50vh;overflow:auto}}@media(max-width:560px){#mw-summary{max-height:33vh}}</style>
-<script src="insights.js?v=4.1.1" defer></script>
+<script src="insights.js?v=4.2.0" defer></script>
+<script src="features-3d.js?v=4.2.0" defer></script>
+<script src="drought.js?v=4.2.0" defer></script>
+<script src="profile.js?v=4.2.0" defer></script>
 </body>
 </html>

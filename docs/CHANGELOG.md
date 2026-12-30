@@ -2,6 +2,17 @@
 
 All notable changes and audit milestones are recorded here.
 
+## [4.2.1] — 2026-12-30 (Well Bubble Fix, 3D Depth, Drought Monitor & Profile)
+
+### Fixed
+- **Well bubble clicks & deep-zoom disappearance:** Fixed MapLibre v4 Promise-based `getClusterExpansionZoom()` (replaced broken v3 callback), added dedicated unclustered `mw-wells-exact` source so dots stay visible and clickable from zoom 9–22+, fixed invalid nested `zoom` inside `case` expression on `circle-stroke-width` (which had dropped `mw-dots` & `mw-dots-low`), and added `glyphs` font URL (`demotiles.maplibre.org`) so cluster count numbers render cleanly (`0` console errors).
+
+### Added
+- **3D Groundwater Depth Mode** ([features-3d.js](file:///E:/APP/SIH_2025/WebGIS_Project/features-3d.js)): Interactive WebGL `fill-extrusion` hexagonal pillars scaled to real depth (`|levelMeters|`, capped at 100 m), color ramp, clickable columns, Rotate 45° / Focus Maharashtra / Height slider / Reset 2D controls.
+- **Groundwater Drought Monitor** ([drought.js](file:///E:/APP/SIH_2025/WebGIS_Project/drought.js)): Defaults to **Maharashtra** (`177` active CGWB wells) with transparent DWLR depth-stress screening, Marathwada/GSDA context (clearly labeled vs. official IMD/state declarations), interactive Drought Readiness & Buffer Calculator, and ranked District Stress table with one-click `Map` jump.
+- **Profile Registration & Login** ([profile.js](file:///E:/APP/SIH_2025/WebGIS_Project/profile.js)): Local browser accounts using salted **SHA-256** hashing via Web Crypto API, role & preferred state, sign in/out/delete, and well bookmarking (`☆ Save well` / `★ Saved`).
+- Updated [tests/validate.mjs](file:///E:/APP/SIH_2025/tests/validate.mjs) (**20/20 passing**, including MapLibre v4 regression checks for Promise cluster click, top-level zoom expression, and `glyphs` property).
+
 ## [4.1.1] — 2026-12-30 (Live Data Restoration, Daily Automation & QA Hardening)
 
 ### Restored & Automated

@@ -33,6 +33,9 @@
 !/WebGIS_Project/districts.js
 !/WebGIS_Project/dwlr-readings.js
 !/WebGIS_Project/insights.js
+!/WebGIS_Project/features-3d.js
+!/WebGIS_Project/drought.js
+!/WebGIS_Project/profile.js
 !/WebGIS_Project/data/
 /WebGIS_Project/data/*
 !/WebGIS_Project/data/*_web.geojson
